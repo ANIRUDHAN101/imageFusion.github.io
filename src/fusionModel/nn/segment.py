@@ -243,7 +243,7 @@ class SegmentFocus(nn.Module):
         self.encoder_blocks = nn.ModuleList()
         self.decoder_blocks = nn.ModuleList()
 
-        # self.aspp = ASPP(in_channels=feature_dim[0], out_channels=feature_dim[0], dilation_rates=[2, 4, 8])
+        self.aspp = ASPP(in_channels=feature_dim[0], out_channels=feature_dim[0], dilation_rates=[2, 4, 8])
 
         for i in range(1, len(feature_dim)):
             self.encoder_blocks.append(EncoderBLock(in_channels = feature_dim[i-1], 
@@ -311,8 +311,8 @@ class SegmentFocus(nn.Module):
         # image1_features[0] = self.aspp(image1_features[0])
         # image2_features[0] = self.aspp(image2_features[0])
 
-        _, dwt_image1 = self.xfm(image1)
-        _, dwt_image2 = self.xfm(image2)
+        _, dwt_image1 = self.xfm(image1_gray)
+        _, dwt_image2 = self.xfm(image2_gray)
         
         for i in range(len(self.feature_dim)-1):
             image1_features.append(self.encoder_blocks[i](image1_features[i], dwt_image1[i][:, 0, :, :, :]))
@@ -324,10 +324,10 @@ class SegmentFocus(nn.Module):
             fused_features = self.decoder_blocks[i+1](image1_features[i+1], image2_features[i+1], fused_features)
         
         # to extract global features from images using aspp
-        # image1_features = self.aspp(image1_initial_features[:, self.feature_dim[0]:])
-        # image2_features = self.aspp(image1_initial_features[:, self.feature_dim[0]:])
+        image1_features = self.aspp(image1_initial_features[:, self.feature_dim[0]:])
+        image2_features = self.aspp(image2_initial_features[:, self.feature_dim[0]:])
 
-        fused_features = torch.cat((image1_initial_features[:, self.feature_dim[0]:], image1_initial_features[:, self.feature_dim[0]:]), dim=1)
+        fused_features = torch.cat((image1_initial_features[:, self.feature_dim[0]:], image2_initial_features[:, self.feature_dim[0]:]), dim=1)
         fused_features = self.decoder_blocks[0](image1_features[0], image2_features[0], fused_features)
 
         # fused_features = self.output_conv_map(fused_features) 
