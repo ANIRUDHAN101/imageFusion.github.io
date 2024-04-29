@@ -270,8 +270,6 @@ class SegmentFocus(nn.Module):
 
         self.output_conv_f = nn.Sequential(
             nn.Conv2d(feature_dim[0], feature_dim[0], kernel_size=3, padding=1, bias=False, groups=feature_dim[0]),
-            nn.Conv2d(feature_dim[0], feature_dim[0], kernel_size=3, padding=1, bias=False, groups=feature_dim[0]),
-            nn.Conv2d(feature_dim[0], feature_dim[0], kernel_size=3, padding=1, groups=feature_dim[0]),
             nn.BatchNorm2d(feature_dim[0]),
             nn.ReLU(),
             nn.Conv2d(feature_dim[0], 3, kernel_size=1, padding=0),
@@ -279,13 +277,10 @@ class SegmentFocus(nn.Module):
         )
 
         self.self_guideding_filter_layer = nn.Sequential(
-            nn.Conv2d(3, 64, kernel_size=1, bias=False),
-            nn.BatchNorm2d(64),
+            nn.Conv2d(3, 16, kernel_size=1, bias=False),
+            nn.BatchNorm2d(16),
             nn.GELU(),
-            nn.Conv2d(64, 64, kernel_size=1, bias=False),
-            nn.BatchNorm2d(64),
-            nn.GELU(),
-            nn.Conv2d(64, 3, kernel_size=1),
+            nn.Conv2d(16, 3, kernel_size=1),
         )
 
         self.guided_filter = GuidedFilter(10, 0.1)
@@ -328,7 +323,7 @@ class SegmentFocus(nn.Module):
         image2_features = self.aspp(image2_initial_features[:, self.feature_dim[0]:])
 
         fused_features = torch.cat((image1_initial_features[:, self.feature_dim[0]:], image2_initial_features[:, self.feature_dim[0]:]), dim=1)
-        fused_features = self.decoder_blocks[0](image1_features[0], image2_features[0], fused_features)
+        fused_features = self.decoder_blocks[0](image1_features, image2_features, fused_features)
 
         # fused_features = self.output_conv_map(fused_features) 
 

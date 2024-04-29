@@ -45,14 +45,14 @@ pathlib.Path(f'{OUT_DIR}/{exp_name}/logs').mkdir(parents=True, exist_ok=True)
 CHECKPOINT_PATH = f'{OUT_DIR}/{exp_name}/checkpoints'
 LOG_PATH = f'{OUT_DIR}/{exp_name}/logs'
 
-train_data_iter = train(data='coco', batch_ize=8)
-val_data_iter = val(batch_size=8)
+train_data_iter = train(data='simulation', batch_ize=6)
+val_data_iter = val(batch_size=6)
 test_data_iter = test(dataset='RealMFF', batch_size=20)
 
 # model
 start_step = 0
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-model = SegmentFocus([4, 4, 4, 4, 4], 2)
+model = SegmentFocus([16, 16, 32], 8)
 model = model.to(device)
 opt_model = model
 opt_model = torch.compile(model)
