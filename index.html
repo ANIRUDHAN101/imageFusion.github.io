@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="64e0344e">
+<html lang="en" data-build="d63eea2d">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,7 +13,7 @@
       let busy = false;   // never reload once the visitor has started using the demo
       const inUse = () => { busy = true; };
       addEventListener('change', inUse, true); addEventListener('drop', inUse, true);
-      addEventListener('click', e => { if (e.target.closest && e.target.closest('.demo-results, .controls, .zoomable, #zoom')) inUse(); }, true);
+      addEventListener('click', e => { if (e.target.closest && e.target.closest('.demo-results, .controls, .zoomable, #zoom, [data-sample]')) inUse(); }, true);
       const check = async () => {
         if (busy || document.hidden) return;
         try {
@@ -27,14 +27,14 @@
       check(); document.addEventListener('visibilitychange', check);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=58e5b31c">
+  <link rel="stylesheet" href="style.css?v=b9764631">
 </head>
 <body>
   <nav class="topnav" id="top">
     <div class="wrap navin">
       <a class="brand" href="#top"><span class="logo"></span>PDMNet</a>
       <div class="navlinks">
-        <a href="#demo">Demo</a><a href="#how">Abstract</a><a href="#method">Method</a><a href="#results">Results</a><a href="#cite">Cite</a>
+        <a href="#demo">Demo</a><a href="#domains">Domains</a><a href="#how">Abstract</a><a href="#method">Method</a><a href="#results">Results</a><a href="#cite">Cite</a>
       </div>
       <a class="cta" href="#demo">Try the demo</a>
     </div>
@@ -93,9 +93,11 @@
           <details class="samples-d">
           <summary>Try a sample pair instead</summary>
           <div class="samplebar">
-            <button type="button" class="sample" data-sample="3"><img src="demo/samples/pair3_A.jpg" alt=""><img src="demo/samples/pair3_B.jpg" alt=""><span>Sample 1</span></button>
-            <button type="button" class="sample" data-sample="7"><img src="demo/samples/pair7_A.jpg" alt=""><img src="demo/samples/pair7_B.jpg" alt=""><span>Sample 2</span></button>
-            <button type="button" class="sample" data-sample="11"><img src="demo/samples/pair11_A.jpg" alt=""><img src="demo/samples/pair11_B.jpg" alt=""><span>Sample 3</span></button>
+            <button type="button" class="sample" data-sample="3"><img src="demo/samples/pair3_A.jpg" alt=""><img src="demo/samples/pair3_B.jpg" alt=""><span>Sunflowers</span></button>
+            <button type="button" class="sample" data-sample="7"><img src="demo/samples/pair7_A.jpg" alt=""><img src="demo/samples/pair7_B.jpg" alt=""><span>Blossom</span></button>
+            <button type="button" class="sample" data-sample="11"><img src="demo/samples/pair11_A.jpg" alt=""><img src="demo/samples/pair11_B.jpg" alt=""><span>Poinsettia</span></button>
+            <button type="button" class="sample" data-sample="chip"><img src="demo/samples/pairchip_A.jpg" alt="" loading="lazy"><img src="demo/samples/pairchip_B.jpg" alt="" loading="lazy"><span>Circuit board</span></button>
+            <button type="button" class="sample" data-sample="tissue"><img src="demo/samples/pairtissue_A.jpg" alt="" loading="lazy"><img src="demo/samples/pairtissue_B.jpg" alt="" loading="lazy"><span>Microscopy</span></button>
           </div>
           </details>
           <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><span id="status" role="status" aria-live="polite">Loading model…</span>
@@ -103,6 +105,34 @@
       </div>
       <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint. The red and blue shading skips very small specks; the weight map shows everything.</small></p>
       <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="domains">
+    <div class="wrap">
+      <div class="sechead reveal"><p class="eyebrow">Other domains</p><h2>Beyond everyday photos</h2><p class="lead">The demo model was trained on ordinary photos only. Here it fuses electronics and microscopy images with no retraining.</p></div>
+      <div class="domgrid">
+        <article class="dom">
+          <h3>Circuit board inspection</h3>
+          <div class="domrow">
+            <figure class=""><img src="demo/samples/pairchip_A.jpg" alt="Circuit board inspection, photo A: pins in focus" loading="lazy"><figcaption>pins in focus</figcaption></figure>
+            <figure class=""><img src="demo/samples/pairchip_B.jpg" alt="Circuit board inspection, photo B: contacts in focus" loading="lazy"><figcaption>contacts in focus</figcaption></figure>
+            <figure class="fused"><img src="demo/samples/pairchip_F.jpg" alt="Circuit board inspection, fused result" loading="lazy"><figcaption>Fused result</figcaption></figure>
+          </div>
+          <p>A real close-up focus series of a surface-mounted connector. One shot has the metal pins in focus, the other the gold contacts. The second shot was aligned to the first before fusing. Images: Zhuhai Boming Vision Technology, from the <a href="https://github.com/Keep-Passion/GACN" target="_blank" rel="noopener">GACN</a> dataset.</p>
+          <button type="button" class="dombtn" data-sample="chip">Run it in the demo</button>
+        </article>
+        <article class="dom">
+          <h3>Tissue microscopy</h3>
+          <div class="domrow">
+            <figure class=""><img src="demo/samples/pairtissue_A.jpg" alt="Tissue microscopy, photo A: left side in focus" loading="lazy"><figcaption>left side in focus</figcaption></figure>
+            <figure class=""><img src="demo/samples/pairtissue_B.jpg" alt="Tissue microscopy, photo B: right side in focus" loading="lazy"><figcaption>right side in focus</figcaption></figure>
+            <figure class="fused"><img src="demo/samples/pairtissue_F.jpg" alt="Tissue microscopy, fused result" loading="lazy"><figcaption>Fused result</figcaption></figure>
+          </div>
+          <p>A real microscope image of stained colon tissue with <b>simulated defocus</b>: we blurred it as if the slide were tilted, so each shot is sharp on one side only. Image: Center for Microscopy and Molecular Imaging, from <a href="https://scikit-image.org/" target="_blank" rel="noopener">scikit-image</a>.</p>
+          <button type="button" class="dombtn" data-sample="tissue">Run it in the demo</button>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -391,11 +421,16 @@
     ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('drag'); }));
     zone.addEventListener('drop', async e => { const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) { await setImage(w, () => loadImageFromBlob(f)); maybeRun(); } });
   });
+  let pick = 0;                      // the latest sample click wins
   document.querySelectorAll('[data-sample]').forEach(btn => btn.addEventListener('click', async () => {
-    const k = btn.dataset.sample;
-    document.querySelectorAll('.sample').forEach(b => b.classList.toggle('on', b === btn));
-    await setImage('A', () => loadImageFromUrl(`demo/samples/pair${k}_A.jpg`));
-    await setImage('B', () => loadImageFromUrl(`demo/samples/pair${k}_B.jpg`));
+    const k = btn.dataset.sample, me = ++pick;
+    if (!btn.classList.contains('sample')) $('demo').scrollIntoView();
+    await ready;
+    document.querySelectorAll('.sample').forEach(b => b.classList.toggle('on', b.dataset.sample === k));
+    const pair = ['A', 'B'].map(w => loadImageFromUrl(`demo/samples/pair${k}_${w}.jpg`));
+    await Promise.allSettled(pair);
+    if (me !== pick) return;
+    await setImage('A', () => pair[0]); await setImage('B', () => pair[1]);
     maybeRun();
   }));
   runBtn.addEventListener('click', run);
@@ -403,7 +438,7 @@
   const intro = new IntersectionObserver(async es => {   // show a worked example the first time the demo is visible
     if (!es.some(e => e.isIntersecting)) return;
     intro.disconnect(); await ready;
-    if (session && !imgs.A && !imgs.B) document.querySelector('.sample[data-sample="7"]').click();
+    if (session && !pick && !imgs.A && !imgs.B) document.querySelector('.sample[data-sample="7"]').click();
   }, { threshold: .2 });
   intro.observe($('results'));
 })();
@@ -457,7 +492,7 @@ document.getElementById('copybib').addEventListener('click', async e => {
     const fc = src.closest('figure').querySelector('figcaption'); cap.textContent = src.alt || (fc ? fc.textContent.replace(/\s+/g, ' ').trim() : '');
     dlg.showModal(); document.documentElement.style.overflow = 'hidden'; fit();
   };
-  document.querySelectorAll('.shot img, .image-container img, .demo-results canvas').forEach(src => {
+  document.querySelectorAll('.shot img, .dom img, .image-container img, .demo-results canvas').forEach(src => {
     let box = src.parentElement;
     if (!box.classList.contains('frame')) { box = document.createElement('div'); src.replaceWith(box); box.append(src); }
     box.classList.add('zoomable');
