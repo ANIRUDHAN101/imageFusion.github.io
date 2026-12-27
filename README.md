@@ -90,7 +90,7 @@ Put each set in `data/valid/`. Images are matched by sorted file name.
 
 | Set | PSNR | SSIM | Qabf | Qncie |
 |---|---|---|---|---|
-| RealMFF | 36.88 | 0.9710 |  | 0.9921 |
+| RealMFF | 36.88 | 0.9710 | 0.7267 | 0.9921 |
 | MFFW | – | – | 0.6091 | 0.9639 |
 
 These are not the paper's numbers, see below.
