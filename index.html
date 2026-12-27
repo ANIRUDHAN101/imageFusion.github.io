@@ -13,7 +13,7 @@
     <div class="wrap navin">
       <a class="brand" href="#top"><span class="logo"></span>PDMNet</a>
       <div class="navlinks">
-        <a href="#how">How it works</a><a href="#inside">Inside</a><a href="#demo">Demo</a><a href="#results">Results</a><a href="#cite">Cite</a>
+        <a href="#how">How it works</a><a href="#demo">Demo</a><a href="#results">Results</a><a href="#cite">Cite</a>
       </div>
       <a class="cta" href="#demo">Try the demo</a>
     </div>
@@ -33,15 +33,14 @@
         <p class="byline">K. S. Anirudhan &middot; P. N. Kumar &middot; K. Raghesh Krishnan<br><span>Amrita School of Computing, Amrita Vishwa Vidyapeetham</span></p>
       </div>
       <div class="herovis">
-        <div class="cmp" id="cmp">
-          <img class="cmp-base" src="demo/samples/pair7_F.jpg" alt="Fused result, sharp everywhere">
-          <img class="cmp-top" id="cmptop" src="demo/samples/pair7_A.jpg" alt="Single photo with blurred background">
-          <span class="tag tl" id="cmptagl">Photo A: flower sharp, background blurred</span>
-          <span class="tag tr">PDMNet result</span>
-          <span class="knob" id="cmpknob"><i></i></span>
-          <input type="range" min="0" max="100" value="50" id="cmprange" aria-label="Compare the single photo with the fused result">
+        <div class="flow3">
+          <div class="inputs">
+            <figure class="shot"><img src="demo/samples/pair7_A.jpg" alt="Photo A: flower in focus, background blurred"><figcaption>Photo A<span>flower in focus</span></figcaption></figure>
+            <figure class="shot"><img src="demo/samples/pair7_B.jpg" alt="Photo B: background in focus, flower blurred"><figcaption>Photo B<span>background in focus</span></figcaption></figure>
+          </div>
+          <div class="arrowc" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <figure class="shot big"><img src="demo/samples/pair7_F.jpg" alt="PDMNet result: flower and background both in focus"><figcaption class="good">PDMNet result<span>everything in focus</span></figcaption></figure>
         </div>
-        <div class="cmpbtns"><button type="button" class="chip on" data-src="A">vs Photo A</button><button type="button" class="chip" data-src="B">vs Photo B</button><span>Drag the slider</span></div>
       </div>
     </div>
   </header>
@@ -105,28 +104,6 @@
         <p>In focus stacking and macro photography, gathering maximum information from images captured at different focal lengths without losing realism remains a challenge. PDMNet separates the segmentation task into two stages. The network uses the wavelet transform and is trained end-to-end with a fully focused image to predict a gray-scale decision mask, which represents varying levels of information from different sources. The second stage is an iterative algorithm that thresholds the mask by finding the threshold with the highest edge information (Q<sup>AB/F</sup>). On the Multi-focus Image Fusion in the Wild (MFFW) dataset the method surpasses the compared state-of-the-art methods.</p>
         <p class="note">Multi-focus image fusion matters for focus stacking, microscopy, surveillance and macro photography, where only part of any single shot is sharp (the <b>defocus spread effect</b>).</p>
       </details>
-    </div>
-  </section>
-
-  <section class="band" id="inside">
-    <div class="wrap">
-      <div class="sechead reveal"><p class="eyebrow">Inside the network</p><h2>Follow the data through every layer</h2><p class="lead">Scroll to move along the network. Only the section you are reading is shown.</p></div>
-      <div class="net-wrap">
-        <div class="net-stage">
-          <svg id="iso" viewBox="0 0 1000 560" role="img" aria-label="Isometric walkthrough of the PDMNet layers, one section at a time"></svg>
-          <div class="net-prog"><span id="netcount">1 / 7</span><button type="button" id="netview" aria-pressed="false">Vertical view</button><span id="netprog"></span></div>
-        </div>
-        <div class="net-steps">
-        <article class="net-step" data-i="0"><span class="num">1</span><h3>Two photos go in</h3><p>Photo A and photo B show the same scene, focused at different depths. They enter the network side by side.</p></article>
-        <article class="net-step" data-i="1"><span class="num">2</span><h3>Encoder block: look for texture</h3><p>Each photo passes through a 3&times;3 convolution and a depthwise 3&times;3 convolution (each with batch-norm and GELU), then a channel squeeze-and-excitation layer. Both photos share the same weights. The block repeats D&nbsp;=&nbsp;4 times with a residual connection.</p></article>
-        <article class="net-step" data-i="2"><span class="num">3</span><h3>Shrink, then add wavelet detail</h3><p>Max-pooling halves the resolution. At that resolution the photo&rsquo;s wavelet (DWT) coefficients are concatenated with the features, adding the high-frequency detail that marks sharp regions.</p></article>
-        <article class="net-step" data-i="3"><span class="num">4</span><h3>Repeat to build a feature pyramid</h3><p>Doing this N times gives features a0&hellip;aN for photo A and b0&hellip;bN for photo B, from fine detail down to coarse context. Working at lower resolutions keeps the model light.</p></article>
-        <article class="net-step" data-i="4"><span class="num">5</span><h3>Fusion: which photo is sharper here?</h3><p>At each level a spatial-frequency block measures how much the features change from pixel to pixel. A lot of change means a sharp region, little means blur. The difference between the two photos becomes the fused feature f<sub>i</sub>.</p></article>
-        <article class="net-step" data-i="5"><span class="num">6</span><h3>Decoder: build the mask, coarse to fine</h3><p>The decoder starts from the smallest fused features, upsamples &times;2, concatenates the next fused features and applies conv blocks with a spatial squeeze-and-excitation layer, until it reaches full resolution.</p></article>
-        <article class="net-step" data-i="6"><span class="num">7</span><h3>Decision map to fused image</h3><p>The output is a gray-scale decision map DM. The fused image is DM &times; photo&nbsp;1 + (1&nbsp;&minus;&nbsp;DM) &times; photo&nbsp;2. A second stage then thresholds the map to clean up boundaries.</p></article>
-        </div>
-      </div>
-      <p class="note"><small>Illustration. Plate size is resolution and thickness is the number of channels. The wavelet detail is a real transform of the sample photos; the other feature-map pictures are simple stand-ins computed in your browser, not the trained network&rsquo;s own activations.</small></p>
     </div>
   </section>
 
@@ -494,19 +471,8 @@ document.getElementById('copybib').addEventListener('click', async e => {
   init().then(() => { show(cur); schedule(); }).catch(e => { console.error(e); $('anim-cap').textContent = 'Could not load the sample photos for the animation.'; });
 })();
 </script>
-<script src="net.js"></script>
 <script>
 (() => {
-  // compare slider
-  const cmp = document.getElementById('cmp'), top = document.getElementById('cmptop'), rng = document.getElementById('cmprange'), knob = document.getElementById('cmpknob');
-  const set = v => { top.style.clipPath = `inset(0 ${100 - v}% 0 0)`; knob.style.left = v + '%'; };
-  rng.addEventListener('input', () => set(+rng.value)); set(50);
-  document.querySelectorAll('.cmpbtns .chip').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.cmpbtns .chip').forEach(x => x.classList.toggle('on', x === b));
-    top.src = 'demo/samples/pair7_' + b.dataset.src + '.jpg';
-    document.getElementById('cmptagl').textContent = b.dataset.src === 'A' ? 'Photo A: flower sharp, background blurred' : 'Photo B: background sharp, flower blurred';
-  }));
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) { let t = 0; const iv = setInterval(() => { t += 1; const v = 50 + 30 * Math.sin(t / 9); rng.value = v; set(v); if (t > 60) { clearInterval(iv); rng.value = 50; set(50); } }, 30); rng.addEventListener('pointerdown', () => clearInterval(iv), { once: true }); }
   // scroll reveal
   const els = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 }); els.forEach(e => io.observe(e)); }
