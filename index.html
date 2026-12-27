@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="85c412cd">
+<html lang="en" data-build="fd20f697">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,7 +27,7 @@
       check(); document.addEventListener('visibilitychange', check);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=6565e69b">
+  <link rel="stylesheet" href="style.css?v=4c728969">
 </head>
 <body>
   <nav class="topnav" id="top">
@@ -91,6 +91,8 @@
   <section class="sec" id="demo">
     <div class="wrap">
       <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Upload two or more shots of the same scene focused at different depths (up to 8), or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
+      <div class="demobox">
+      <div class="demotop"><label class="switch"><input type="checkbox" id="shade" checked><span class="track" aria-hidden="true"></span>Colour shading</label></div>
       <div class="demo-results" id="results">
         <div class="ins" id="ins"><button type="button" class="addtile" id="addTile" hidden>+ Add photo</button></div>
         <figure>
@@ -114,11 +116,18 @@
             <button type="button" class="sample s4" data-sample="eye"><img src="demo/samples/eye4_A.jpg" alt=""><img src="demo/samples/eye4_B.jpg" alt=""><img src="demo/samples/eye4_C.jpg" alt=""><img src="demo/samples/eye4_D.jpg" alt=""><span>Fly's eye, microscope (4 images)</span></button>
           </div>
           </details>
-          <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><label class="addbtn" id="addBtn">+ Add photos<input type="file" id="addFiles" accept="image/*" multiple></label><span id="status" role="status" aria-live="polite">Loading model…</span>
-            <label class="switch"><input type="checkbox" id="shade" checked><span class="track" aria-hidden="true"></span>Colour shading</label></div>
+          <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><label class="addbtn" id="addBtn">+ Add photos<input type="file" id="addFiles" accept="image/*" multiple></label><span id="status" role="status" aria-live="polite">Loading model…</span></div>
       </div>
-      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). All photos should show the same scene from the same viewpoint. With three or more, they are fused one after another. The colour shading skips very small specks; the weight map shows everything. Fly sample: <a href="https://commons.wikimedia.org/wiki/File:Focus_stacking_Tachinid_fly.jpg" target="_blank" rel="noopener">photos</a> by Muhammad Mahdi Karim, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>; our aligned and fused versions are shared under the same licence.</small></p>
-      <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
+      </div>
+      <div class="notes">
+        <div><h3>For best results</h3>
+          <ul><li>Use photos of the same scene, taken from the same position.</li><li>Change only the focus between shots.</li></ul></div>
+        <div><h3>How it works</h3>
+          <ul><li>The network compares two photos at 256&times;256 pixels.</li><li>With three or more, photos are fused one after another.</li><li>The result keeps the size of photo A, up to 1024 pixels.</li><li>The shading hides tiny specks. The weight map shows everything.</li></ul></div>
+        <div><h3>About this model</h3>
+          <ul><li>The demo runs <a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>, a related code release, not the exact paper model.</li><li>It was trained on synthetic data made from COCO photos.</li><li>It has no iterative thresholding stage, so its results differ from the paper's tables below.</li></ul></div>
+      </div>
+      <p class="credit">Fly sample: <a href="https://commons.wikimedia.org/wiki/File:Focus_stacking_Tachinid_fly.jpg" target="_blank" rel="noopener">photos</a> by Muhammad Mahdi Karim, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Our aligned and fused versions use the same licence.</p>
     </div>
   </section>
 
