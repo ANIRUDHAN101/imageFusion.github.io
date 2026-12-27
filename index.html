@@ -48,26 +48,34 @@
   <section class="sec" id="demo">
     <div class="wrap">
       <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Upload two shots of the same scene focused at different depths, or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
-      <div class="demo-card">
-        <div class="demo-row">
-          <div><label class="demo-pick" for="fileA">Photo A (e.g. near focus)</label><input id="fileA" type="file" accept="image/*"></div>
-          <div><label class="demo-pick" for="fileB">Photo B (e.g. far focus)</label><input id="fileB" type="file" accept="image/*"></div>
-        </div>
-        <div class="demo-samples">
-          <span>Or try a sample:</span>
-          <button data-sample="3">Sample 1</button>
-          <button data-sample="7">Sample 2</button>
-          <button data-sample="11">Sample 3</button>
-        </div>
-        <p><button id="run" class="demo-primary" disabled>Fuse images</button></p>
-        <p id="status" role="status" aria-live="polite">Loading model…</p>
-      </div>
       <div class="demo-results" id="results">
-        <figure><div class="frame" data-ph="Photo A appears here"><canvas id="cvA"></canvas></div><figcaption>Photo A</figcaption></figure>
-        <figure><div class="frame" data-ph="Photo B appears here"><canvas id="cvB"></canvas></div><figcaption>Photo B</figcaption></figure>
-        <figure class="big"><div class="frame" data-ph="Fused result appears here"><canvas id="cvOut"></canvas></div><figcaption><b>Fused result</b></figcaption></figure>
-        <figure><div class="frame" data-ph="Weight map appears here"><canvas id="cvMap"></canvas></div><figcaption>Weight map</figcaption></figure>
-        <div class="legend"><h4>Reading the weight map</h4><p><span class="sw r"></span><b>Red</b>: take the pixel from photo A.</p><p><span class="sw g"></span><b>Green</b>: boundary term, also taken from photo A.</p><p><span class="sw b"></span><b>Blue</b>: take the pixel from photo B.</p><p class="note">The network outputs these three weights for every pixel and they sum to 1. The fused image blends the photos with them.</p></div>
+        <figure>
+          <div class="frame drop" id="dropA" data-ph="Drop photo A here"><canvas id="cvA"></canvas>
+            <label class="pickbtn" for="fileA"><span class="pk-empty">Upload photo A</span><span class="pk-has">Change</span></label><input id="fileA" type="file" accept="image/*"></div>
+          <figcaption><b>Photo A</b> (e.g. near focus)</figcaption>
+        </figure>
+        <figure>
+          <div class="frame drop" id="dropB" data-ph="Drop photo B here"><canvas id="cvB"></canvas>
+            <label class="pickbtn" for="fileB"><span class="pk-empty">Upload photo B</span><span class="pk-has">Change</span></label><input id="fileB" type="file" accept="image/*"></div>
+          <figcaption><b>Photo B</b> (e.g. far focus)</figcaption>
+        </figure>
+        <div class="controls">
+          <div class="samplebar">
+            <span class="sl">Or pick a sample pair:</span>
+            <button type="button" class="sample" data-sample="3"><img src="demo/samples/pair3_A.jpg" alt=""><img src="demo/samples/pair3_B.jpg" alt=""><span>Sample 1</span></button>
+            <button type="button" class="sample" data-sample="7"><img src="demo/samples/pair7_A.jpg" alt=""><img src="demo/samples/pair7_B.jpg" alt=""><span>Sample 2</span></button>
+            <button type="button" class="sample" data-sample="11"><img src="demo/samples/pair11_A.jpg" alt=""><img src="demo/samples/pair11_B.jpg" alt=""><span>Sample 3</span></button>
+          </div>
+          <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><span id="status" role="status" aria-live="polite">Loading model…</span></div>
+        </div>
+        <figure>
+          <div class="frame" data-ph="Fused result appears here"><canvas id="cvOut"></canvas></div>
+          <figcaption><b>Fused result</b></figcaption>
+        </figure>
+        <figure>
+          <div class="frame" data-ph="Weight map appears here"><canvas id="cvMap"></canvas></div>
+          <figcaption>Weight map: <span class="sw r"></span>red = photo A, <span class="sw g"></span>green = boundary (A), <span class="sw b"></span>blue = photo B</figcaption>
+        </figure>
       </div>
       <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint.</small></p>
       <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
@@ -290,19 +298,29 @@
     drawTo($('cv' + which), im, Math.max(1, Math.round(im.naturalWidth * k)), Math.max(1, Math.round(im.naturalHeight * k)));
   }
 
+  function resetOutputs() {
+    ['cvOut', 'cvMap'].forEach(id => { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.parentElement.classList.remove('has'); });
+  }
   async function setImage(which, loader) {
-    try { imgs[which] = await loader(); preview(which); setStatus(`Photo ${which} loaded.`); }
+    try { imgs[which] = await loader(); preview(which); resetOutputs(); setStatus(`Photo ${which} loaded.`); }
     catch (e) { imgs[which] = null; setStatus(e.message, true); }
     refresh();
   }
+  const maybeRun = () => { if (session && imgs.A && imgs.B) run(); else if (imgs.A || imgs.B) setStatus('Now add the other photo' + (imgs.A ? ' (B)' : ' (A)') + '.'); };
 
-  $('fileA').addEventListener('change', e => e.target.files[0] && setImage('A', () => loadImageFromBlob(e.target.files[0])));
-  $('fileB').addEventListener('change', e => e.target.files[0] && setImage('B', () => loadImageFromBlob(e.target.files[0])));
+  ['A', 'B'].forEach(w => {
+    $('file' + w).addEventListener('change', async e => { const f = e.target.files[0]; if (f) { await setImage(w, () => loadImageFromBlob(f)); maybeRun(); } e.target.value = ''; });
+    const zone = $('drop' + w);
+    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('drag'); }));
+    zone.addEventListener('drop', async e => { const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) { await setImage(w, () => loadImageFromBlob(f)); maybeRun(); } });
+  });
   document.querySelectorAll('[data-sample]').forEach(btn => btn.addEventListener('click', async () => {
     const k = btn.dataset.sample;
+    document.querySelectorAll('.sample').forEach(b => b.classList.toggle('on', b === btn));
     await setImage('A', () => loadImageFromUrl(`demo/samples/pair${k}_A.jpg`));
     await setImage('B', () => loadImageFromUrl(`demo/samples/pair${k}_B.jpg`));
-    if (imgs.A && imgs.B) setStatus(`Sample ${btn.textContent.split(' ')[1]} loaded. Press "Fuse images".`);
+    maybeRun();
   }));
   runBtn.addEventListener('click', run);
   loadModel();
