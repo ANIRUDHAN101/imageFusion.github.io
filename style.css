@@ -215,3 +215,22 @@ tr.best td { background:color-mix(in srgb,var(--accent) 10%,var(--card)); }
   .byline { font-size:clamp(.95rem,.95vw,1.2rem); }
 }
 @media (min-width:1961px) { .hero h1 { font-size:67px; } }
+/* zoom */
+.zoomable { position:relative; }
+.zoomable > img, .frame.has.zoomable canvas { cursor:zoom-in; }
+.zbtn { position:absolute; right:10px; bottom:10px; z-index:2; width:36px; height:36px; padding:7px; border:0; border-radius:50%; background:rgba(8,12,28,.75); color:#fff; cursor:zoom-in; }
+.zbtn:hover { background:rgba(8,12,28,.95); }
+.zbtn svg { display:block; width:22px; height:22px; }
+.frame:not(.has) .zbtn { display:none; }
+#zoom { width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:rgba(5,8,20,.96); color:#fff; }
+#zoom[open] { display:flex; flex-direction:column; }
+.zbar { display:flex; align-items:center; gap:8px; padding:10px 14px; }
+.zbar span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.95rem; }
+.zbar output { min-width:3.4em; text-align:center; font-size:.9rem; }
+.zbar button { min-width:40px; height:40px; padding:0 12px; border:1px solid rgba(255,255,255,.28); border-radius:10px; background:rgba(255,255,255,.1); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+.zbar button:hover { background:rgba(255,255,255,.2); }
+.zstage { position:relative; flex:1; min-height:0; overflow:hidden; touch-action:none; cursor:default; }
+.zstage > * { position:absolute; left:50%; top:50%; max-width:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+.zstage > img { background:#fff; }
+.zstage > *:active { cursor:grabbing; }
+.tbl2 .image-container .zoomable { width:fit-content; max-width:100%; margin:0 auto; }

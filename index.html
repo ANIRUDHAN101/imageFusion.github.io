@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="cb5a0c88">
+<html lang="en" data-build="6a365849">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,7 +13,7 @@
       let busy = false;   // never reload once the visitor has started using the demo
       const inUse = () => { busy = true; };
       addEventListener('change', inUse, true); addEventListener('drop', inUse, true);
-      addEventListener('click', e => { if (e.target.closest && e.target.closest('.demo-results, .controls')) inUse(); }, true);
+      addEventListener('click', e => { if (e.target.closest && e.target.closest('.demo-results, .controls, .zoomable, #zoom')) inUse(); }, true);
       const check = async () => {
         if (busy || document.hidden) return;
         try {
@@ -27,7 +27,7 @@
       check(); document.addEventListener('visibilitychange', check);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=33b31374">
+  <link rel="stylesheet" href="style.css?v=b74c767e">
 </head>
 <body>
   <nav class="topnav" id="top">
@@ -73,12 +73,12 @@
         <figure>
           <div class="frame drop" id="dropA" data-ph="Click or drop photo A here"><canvas id="cvA"></canvas>
             <label class="pickbtn" for="fileA">Upload</label><input id="fileA" type="file" accept="image/*" aria-label="Upload photo A"></div>
-          <figcaption><b>Photo A</b> <span class="sw r"></span>edge of the area taken from A</figcaption>
+          <figcaption><b>Photo A</b> <span class="sw r"></span>shaded: taken from A</figcaption>
         </figure>
         <figure>
           <div class="frame drop" id="dropB" data-ph="Click or drop photo B here"><canvas id="cvB"></canvas>
             <label class="pickbtn" for="fileB">Upload</label><input id="fileB" type="file" accept="image/*" aria-label="Upload photo B"></div>
-          <figcaption><b>Photo B</b> <span class="sw b"></span>edge of the area taken from B</figcaption>
+          <figcaption><b>Photo B</b> <span class="sw b"></span>shaded: taken from B</figcaption>
         </figure>
         <figure>
           <div class="frame" data-ph="Fused result appears here"><canvas id="cvOut"></canvas></div>
@@ -100,7 +100,7 @@
           </details>
           <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><span id="status" role="status" aria-live="polite">Loading model…</span></div>
       </div>
-      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint. The outlines skip very small specks; the weight map shows everything.</small></p>
+      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint. The red and blue shading skips very small specks; the weight map shows everything.</small></p>
       <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
     </div>
   </section>
@@ -313,16 +313,17 @@
     return blur;
   }
 
-  // red line on photo A around what is taken from A, blue line on photo B around what is taken from B
+  // red shade and outline on photo A over what is taken from A, blue on photo B over what is taken from B
   function drawBounds(wts, A, B, W, H) {
     const plane = cleanMask(wts), mask = new Uint8Array(W * H), t = Math.max(2, Math.round(Math.max(W, H) / 170)), ring = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) mask[y*W+x] = sample(plane, 0, x, y, W, H) > 0.5 ? 1 : 0;
     for (let k = 0; k < 16; k++) ring.push([Math.round(t * Math.cos(k * Math.PI / 8)), Math.round(t * Math.sin(k * Math.PI / 8))]);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const m = mask[y*W+x];
-      if (!ring.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && mask[v*W+u] !== m; })) continue;
+      const edge = ring.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && mask[v*W+u] !== m; });
       const i = 4 * (y*W+x), d = m ? A.data : B.data, col = m ? [255, 45, 40] : [30, 110, 255];
-      d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2];
+      const k = edge ? 1 : 0.32;
+      for (let c = 0; c < 3; c++) d[i+c] = d[i+c] * (1 - k) + col[c] * k;
     }
     $('cvA').getContext('2d').putImageData(A, 0, 0); $('cvB').getContext('2d').putImageData(B, 0, 0);
   }
@@ -350,7 +351,7 @@
         md.data[i] = 255 * w0; md.data[i+1] = 255 * w1; md.data[i+2] = 255 * w2; md.data[i+3] = 255;
       }
       oc.putImageData(od, 0, 0); mc.putImageData(md, 0, 0);
-      drawBounds(wts, A, B, W, H);                 // after blending, so the lines never reach the result
+      drawBounds(wts, A, B, W, H);                 // after blending, so the shading never reaches the result
       setStatus(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
     } catch (e) {
       console.error(e); setStatus('Something went wrong: ' + e.message, true);
@@ -411,6 +412,68 @@ document.getElementById('copybib').addEventListener('click', async e => {
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 }); els.forEach(e => io.observe(e)); }
   else els.forEach(e => e.classList.add('in'));
   setTimeout(() => els.forEach(e => e.classList.add('in')), 4000);   // safety net
+})();
+</script>
+<dialog id="zoom" aria-label="Zoomed image">
+  <div class="zbar"><span id="zcap"></span>
+    <button type="button" data-z="out" aria-label="Zoom out">&minus;</button><output id="zpct">100%</output><button type="button" data-z="in" aria-label="Zoom in">+</button>
+    <button type="button" data-z="fit">Fit</button><button type="button" data-z="close" aria-label="Close">&times;</button></div>
+  <div class="zstage"></div>
+</dialog>
+<script>
+(() => {
+  // click any picture or diagram to open it; wheel, pinch, buttons or + - 0 keys zoom, drag moves
+  const dlg = document.getElementById('zoom'), stage = dlg.querySelector('.zstage'), pct = document.getElementById('zpct'), cap = document.getElementById('zcap');
+  let el = null, w = 1, h = 1, k = 1, x = 0, y = 0;      // k = zoom relative to "fit", x/y = offset of the centre
+  const pts = new Map();
+  const draw = () => {
+    const mx = Math.max(0, (w * k - stage.clientWidth) / 2), my = Math.max(0, (h * k - stage.clientHeight) / 2);
+    x = Math.min(mx, Math.max(-mx, x)); y = Math.min(my, Math.max(-my, y));
+    el.style.width = w * k + 'px'; el.style.height = h * k + 'px';
+    el.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px)`; pct.textContent = Math.round(k * 100) + '%';
+  };
+  const zoomAt = (f, cx, cy) => {                          // keep the point under the cursor in place
+    const b = stage.getBoundingClientRect(), px = cx === undefined ? 0 : cx - b.left - b.width / 2, py = cy === undefined ? 0 : cy - b.top - b.height / 2;
+    const n = Math.min(12, Math.max(1, k * f)); x = px - (px - x) * n / k; y = py - (py - y) * n / k; k = n; draw();
+  };
+  const fit = () => {
+    const nw = el.naturalWidth || el.width, nh = el.naturalHeight || el.height, s = Math.min((stage.clientWidth - 24) / nw, (stage.clientHeight - 24) / nh);
+    w = nw * s; h = nh * s; k = 1; x = y = 0; draw();
+  };
+  const open = src => {
+    if (src.tagName === 'CANVAS') { el = document.createElement('canvas'); el.width = src.width; el.height = src.height; el.getContext('2d').drawImage(src, 0, 0); }
+    else { el = new Image(); el.src = src.currentSrc || src.src; el.alt = src.alt; el.addEventListener('load', () => dlg.open && fit()); }
+    el.draggable = false; stage.replaceChildren(el); pts.clear();
+    const fc = src.closest('figure').querySelector('figcaption'); cap.textContent = src.alt || (fc ? fc.textContent.replace(/\s+/g, ' ').trim() : '');
+    dlg.showModal(); document.documentElement.style.overflow = 'hidden'; fit();
+  };
+  document.querySelectorAll('.shot img, .image-container img, .demo-results canvas').forEach(src => {
+    let box = src.parentElement;
+    if (!box.classList.contains('frame')) { box = document.createElement('div'); src.replaceWith(box); box.append(src); }
+    box.classList.add('zoomable');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'zbtn'; b.title = 'Zoom';
+    b.setAttribute('aria-label', 'Zoom: ' + (src.alt || src.closest('figure').querySelector('b').textContent));
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21M10.5 7.8v5.4M7.8 10.5h5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    box.append(b); b.addEventListener('click', () => open(src)); src.addEventListener('click', () => open(src));
+  });
+  dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; stage.replaceChildren(); el = null; });
+  dlg.querySelector('.zbar').addEventListener('click', e => { const a = e.target.dataset.z; if (a === 'in') zoomAt(1.5); else if (a === 'out') zoomAt(1 / 1.5); else if (a === 'fit') fit(); else if (a === 'close') dlg.close(); });
+  dlg.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') zoomAt(1.5); else if (e.key === '-') zoomAt(1 / 1.5); else if (e.key === '0') fit(); });
+  stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 30 : 1))) / 350), e.clientX, e.clientY); }, { passive: false });
+  stage.addEventListener('dblclick', e => { if (e.target === el) k > 1 ? fit() : zoomAt(3, e.clientX, e.clientY); });
+  stage.addEventListener('pointerdown', e => {
+    if (e.target === stage && !pts.size) { dlg.close(); return; }     // click beside the picture closes
+    stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+  });
+  stage.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p || !el) return;
+    const other = [...pts].find(([id]) => id !== e.pointerId), nx = e.clientX, ny = e.clientY;
+    x += (nx - p[0]) / pts.size; y += (ny - p[1]) / pts.size;
+    if (other) { const o = other[1]; zoomAt(Math.hypot(nx - o[0], ny - o[1]) / Math.max(1, Math.hypot(p[0] - o[0], p[1] - o[1])), (nx + o[0]) / 2, (ny + o[1]) / 2); } else draw();
+    pts.set(e.pointerId, [nx, ny]);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => stage.addEventListener(t, e => pts.delete(e.pointerId)));
+  addEventListener('resize', () => { if (el) fit(); });
 })();
 </script>
 </body>
