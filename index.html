@@ -3,39 +3,75 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDMNet: Multi-Focus Image Fusion</title>
-  <meta name="description" content="PDMNet: a probabilistic decision mask network with iterative thresholding for multi-focus image fusion (ICDSA 2024). Try it in your browser.">
+  <title>PDMNet: sharp-everywhere photos from two shots</title>
+  <meta name="description" content="PDMNet fuses two photos focused at different depths into one image that is sharp everywhere. Try it in your browser. ICDSA 2024.">
+  <script>document.documentElement.classList.add('js')</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="hero">
-    <p class="venue">ICDSA 2024 &middot; Lecture Notes in Networks and Systems 1266</p>
-    <h1>PDMNet: Probabilistic Decision Mask Network with Iterative Thresholding for Multi-focus Image Fusion</h1>
-    <p class="authors">K. S. Anirudhan, P. N. Kumar, K. Raghesh Krishnan</p>
-    <p class="affil">Department of Computer Science and Engineering, Amrita School of Computing, Amrita Vishwa Vidyapeetham, Coimbatore, India</p>
-    <p class="links">
-      <a class="btn primary" href="#demo">Try the demo</a>
-      <a class="btn" href="https://doi.org/10.1007/978-981-96-2647-2_15" target="_blank" rel="noopener">Paper (Springer)</a>
-      <a class="btn" href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">Code</a>
-      <a class="btn" href="#cite">BibTeX</a>
-    </p>
-  </header>
-
-  <nav>
-    <a href="#abstract">How it works</a>
-    <a href="#inside">Inside</a>
-    <a href="#demo">Demo</a>
-    <a href="#method">Method</a>
-    <a href="#results">Results</a>
-    <a href="#cite">Cite</a>
-    <a href="#contact">Contact</a>
+  <nav class="topnav" id="top">
+    <div class="wrap navin">
+      <a class="brand" href="#top"><span class="logo"></span>PDMNet</a>
+      <div class="navlinks">
+        <a href="#how">How it works</a><a href="#inside">Inside</a><a href="#demo">Demo</a><a href="#results">Results</a><a href="#cite">Cite</a>
+      </div>
+      <a class="cta" href="#demo">Try the demo</a>
+    </div>
   </nav>
 
-  <main>
-    <section id="abstract">
-      <h2>Abstract in 30 seconds</h2>
-      <p>Only part of a photo is sharp when the camera focuses at one depth. <b>PDMNet</b> takes two photos of one scene, decides for each pixel which photo is sharper, and merges them into one image that is sharp everywhere. Press play to watch it work, stage by stage.</p>
+  <header class="hero">
+    <div class="wrap herogrid">
+      <div class="herotext">
+        <p class="pill">ICDSA 2024 &middot; Springer LNNS 1266</p>
+        <h1>Sharp everywhere.<br><span class="grad">From just two photos.</span></h1>
+        <p class="sub">Focus on the near subject and the far one blurs, and the other way round. PDMNet looks at both shots and builds one image where everything is sharp. It even runs in your browser.</p>
+        <p class="ctas">
+          <a class="btn solid" href="#demo">Try it now</a>
+          <a class="btn ghost" href="https://doi.org/10.1007/978-981-96-2647-2_15" target="_blank" rel="noopener">Read the paper</a>
+          <a class="btn ghost" href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">View code</a>
+        </p>
+        <p class="byline">K. S. Anirudhan &middot; P. N. Kumar &middot; K. Raghesh Krishnan<br><span>Amrita School of Computing, Amrita Vishwa Vidyapeetham</span></p>
+      </div>
+      <div class="herovis">
+        <div class="cmp" id="cmp">
+          <img class="cmp-base" src="demo/samples/pair7_F.jpg" alt="Fused result, sharp everywhere">
+          <img class="cmp-top" id="cmptop" src="demo/samples/pair7_A.jpg" alt="Single photo with blurred background">
+          <span class="tag tl" id="cmptagl">Photo A: flower sharp, background blurred</span>
+          <span class="tag tr">PDMNet result</span>
+          <span class="knob" id="cmpknob"><i></i></span>
+          <input type="range" min="0" max="100" value="50" id="cmprange" aria-label="Compare the single photo with the fused result">
+        </div>
+        <div class="cmpbtns"><button type="button" class="chip on" data-src="A">vs Photo A</button><button type="button" class="chip" data-src="B">vs Photo B</button><span>Drag the slider</span></div>
+      </div>
+    </div>
+  </header>
 
+  <section class="stats">
+    <div class="wrap">
+      <div class="statgrid">
+        <div class="stat reveal"><b>46.18 dB</b><span>PSNR on Real-MFF</span><small>next best method: 40.64 dB</small></div>
+        <div class="stat reveal"><b>0.9891</b><span>SSIM on Real-MFF</span><small>next best method: 0.9885</small></div>
+        <div class="stat reveal"><b>0.6899</b><span>Q<sup>AB/F</sup> on MFFW</span><small>next best method: 0.6366</small></div>
+      </div>
+      <p class="statnote">Results reported in the paper (ICDSA 2024), compared with CNN, MFF-GAN, SESF, ZMFF and MDLSR.</p>
+    </div>
+  </section>
+
+  <section class="band features" id="why">
+    <div class="wrap">
+      <div class="sechead reveal"><p class="eyebrow">Why it works</p><h2>Three ideas in one network</h2></div>
+      <div class="cards">
+        <article class="fcard reveal"><div class="ico">&#9783;</div><h3>Wavelet-aware</h3><p>Wavelet coefficients are added to the CNN features. They highlight fine detail, which is what sharp regions are made of.</p></article>
+        <article class="fcard reveal"><div class="ico">&#9681;</div><h3>A soft decision mask</h3><p>Instead of a hard 0/1 choice per pixel, the network outputs probabilities. Less blocky, fewer visible seams.</p></article>
+        <article class="fcard reveal"><div class="ico">&#9881;</div><h3>Iterative thresholding</h3><p>A second stage tries thresholds and keeps the one that preserves the most edge information (Q<sup>AB/F</sup>).</p></article>
+        <article class="fcard reveal"><div class="ico">&#9889;</div><h3>Runs in your browser</h3><p>A compact ONNX model runs locally with WebAssembly. Nothing is uploaded, no server needed.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how">
+    <div class="wrap">
+      <div class="sechead reveal"><p class="eyebrow">How it works</p><h2>From two photos to one, in five steps</h2><p class="lead">Press play and watch the idea stage by stage.</p></div>
       <div class="anim" id="anim" aria-label="Animated explanation of how PDMNet works">
         <div class="anim-stage">
           <div class="step" data-step="0">
@@ -69,11 +105,12 @@
         <p>In focus stacking and macro photography, gathering maximum information from images captured at different focal lengths without losing realism remains a challenge. PDMNet separates the segmentation task into two stages. The network uses the wavelet transform and is trained end-to-end with a fully focused image to predict a gray-scale decision mask, which represents varying levels of information from different sources. The second stage is an iterative algorithm that thresholds the mask by finding the threshold with the highest edge information (Q<sup>AB/F</sup>). On the Multi-focus Image Fusion in the Wild (MFFW) dataset the method surpasses the compared state-of-the-art methods.</p>
         <p class="note">Multi-focus image fusion matters for focus stacking, microscopy, surveillance and macro photography, where only part of any single shot is sharp (the <b>defocus spread effect</b>).</p>
       </details>
-    </section>
+    </div>
+  </section>
 
-    <section id="inside" class="wide">
-      <h2>Inside the network</h2>
-      <p>Scroll to follow the data through PDMNet. The camera moves along the network and only the section you are reading is shown.</p>
+  <section class="band" id="inside">
+    <div class="wrap">
+      <div class="sechead reveal"><p class="eyebrow">Inside the network</p><h2>Follow the data through every layer</h2><p class="lead">Scroll to move along the network. Only the section you are reading is shown.</p></div>
       <div class="net-wrap">
         <div class="net-stage">
           <svg id="iso" viewBox="0 0 1000 560" role="img" aria-label="Isometric walkthrough of the PDMNet layers, one section at a time"></svg>
@@ -90,11 +127,12 @@
         </div>
       </div>
       <p class="note"><small>Illustration. Plate size is resolution and thickness is the number of channels. The wavelet detail is a real transform of the sample photos; the other feature-map pictures are simple stand-ins computed in your browser, not the trained network&rsquo;s own activations.</small></p>
-    </section>
+    </div>
+  </section>
 
-    <section id="demo">
-      <h2>Try it in your browser</h2>
-      <p>Upload two photos of the same scene focused at different depths, or pick a sample. A small neural network decides, pixel by pixel, which photo is sharper and blends them into one all-in-focus image. It runs entirely in your browser; your photos are not uploaded.</p>
+  <section class="sec" id="demo">
+    <div class="wrap narrow">
+      <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Upload two shots of the same scene focused at different depths, or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
       <div class="demo-card">
         <div class="demo-row">
           <div><label class="demo-pick" for="fileA">Photo A (e.g. near focus)</label><input id="fileA" type="file" accept="image/*"></div>
@@ -117,10 +155,12 @@
       </div>
       <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint.</small></p>
       <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
-    </section>
+    </div>
+  </section>
 
-    <section id="method">
-      <h2>Method</h2>
+  <section class="band" id="method">
+    <div class="wrap narrow">
+      <div class="sechead reveal"><p class="eyebrow">Method</p><h2>Two stages: predict, then refine</h2></div>
       <ul>
         <li><b>Stage 1, PDMNet:</b> a U-Net-like encoder-decoder with a siamese encoder (shared weights) and a fusion block. Discrete wavelet transform (DWT) features are concatenated with the CNN features, because high-frequency content marks sharp regions. The network predicts a <b>probabilistic decision mask</b>: each value says how much of a pixel should come from each source, instead of a hard 0/1 label.</li>
         <li><b>Stage 2, iterative thresholding:</b> the mask is binarised with the threshold that maximises Q<sup>AB/F</sup>, the edge-information metric, which corrects boundary errors caused by the defocus spread effect.</li>
@@ -133,11 +173,12 @@
         <img src="blockdiagram.png" alt="Workflow block diagram">
         <figcaption>Workflow block diagram</figcaption>
       </figure>
-    </section>
+    </div>
+  </section>
 
-    <section id="results">
-      <h2>Results</h2>
-      <p>Numbers below are from the paper. Best result in each column is in bold.</p>
+  <section class="sec" id="results">
+    <div class="wrap narrow">
+      <div class="sechead reveal"><p class="eyebrow">Results</p><h2>Compared with five published methods</h2></div>
       <h3>Real-MFF (710 pairs, with ground truth)</h3>
       <div class="table-wrap"><table>
         <thead><tr><th>Method</th><th>SSIM</th><th>PSNR (dB)</th></tr></thead>
@@ -179,10 +220,12 @@
       <figure class="image-container">
         <img src="result.png" alt="Qualitative fusion results on MFFW">
       </figure>
-    </section>
+    </div>
+  </section>
 
-    <section id="cite">
-      <h2>Citation</h2>
+  <section class="band" id="cite">
+    <div class="wrap narrow">
+      <div class="sechead reveal"><p class="eyebrow">Cite</p><h2>Use PDMNet in your work</h2></div>
       <div class="bib">
         <button id="copybib" type="button">Copy</button>
 <pre id="bibtex">@inproceedings{anirudhan2025pdmnet,
@@ -196,17 +239,17 @@
   doi       = {10.1007/978-981-96-2647-2_15}
 }</pre>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <footer id="contact">
-      <h2>Contact</h2>
-      <ul>
-        <li>Email: <a href="mailto:anirudhan0ks@gmail.com">anirudhan0ks@gmail.com</a></li>
-        <li>GitHub: <a href="https://github.com/ANIRUDHAN101" target="_blank" rel="noopener">github.com/ANIRUDHAN101</a></li>
-      </ul>
-      <p>&copy; 2024&ndash;2026 Anirudhan K S. Published in <i>Data Science and Applications</i> (ICDSA 2024), Springer.</p>
-    </footer>
-  </main>
+  <footer class="foot" id="contact">
+    <div class="wrap footgrid">
+      <div><a class="brand" href="#top"><span class="logo"></span>PDMNet</a><p>Probabilistic Decision Mask Network with Iterative Thresholding for Multi-focus Image Fusion.</p></div>
+      <div><h4>Project</h4><a href="#demo">Live demo</a><a href="https://doi.org/10.1007/978-981-96-2647-2_15" target="_blank" rel="noopener">Paper (Springer)</a><a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">Source code</a></div>
+      <div><h4>Contact</h4><a href="mailto:anirudhan0ks@gmail.com">anirudhan0ks@gmail.com</a><a href="https://github.com/ANIRUDHAN101" target="_blank" rel="noopener">github.com/ANIRUDHAN101</a></div>
+    </div>
+    <p class="wrap legal">&copy; 2024&ndash;2026 Anirudhan K S. Published in <i>Data Science and Applications</i> (ICDSA 2024), Springer.</p>
+  </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
 <script>
@@ -452,5 +495,24 @@ document.getElementById('copybib').addEventListener('click', async e => {
 })();
 </script>
 <script src="net.js"></script>
+<script>
+(() => {
+  // compare slider
+  const cmp = document.getElementById('cmp'), top = document.getElementById('cmptop'), rng = document.getElementById('cmprange'), knob = document.getElementById('cmpknob');
+  const set = v => { top.style.clipPath = `inset(0 ${100 - v}% 0 0)`; knob.style.left = v + '%'; };
+  rng.addEventListener('input', () => set(+rng.value)); set(50);
+  document.querySelectorAll('.cmpbtns .chip').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.cmpbtns .chip').forEach(x => x.classList.toggle('on', x === b));
+    top.src = 'demo/samples/pair7_' + b.dataset.src + '.jpg';
+    document.getElementById('cmptagl').textContent = b.dataset.src === 'A' ? 'Photo A: flower sharp, background blurred' : 'Photo B: background sharp, flower blurred';
+  }));
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) { let t = 0; const iv = setInterval(() => { t += 1; const v = 50 + 30 * Math.sin(t / 9); rng.value = v; set(v); if (t > 60) { clearInterval(iv); rng.value = 50; set(50); } }, 30); rng.addEventListener('pointerdown', () => clearInterval(iv), { once: true }); }
+  // scroll reveal
+  const els = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 }); els.forEach(e => io.observe(e)); }
+  else els.forEach(e => e.classList.add('in'));
+  setTimeout(() => els.forEach(e => e.classList.add('in')), 4000);   // safety net
+})();
+</script>
 </body>
 </html>
