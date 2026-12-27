@@ -13,7 +13,7 @@
     <div class="wrap navin">
       <a class="brand" href="#top"><span class="logo"></span>PDMNet</a>
       <div class="navlinks">
-        <a href="#how">Abstract</a><a href="#demo">Demo</a><a href="#results">Results</a><a href="#cite">Cite</a>
+        <a href="#demo">Demo</a><a href="#how">Abstract</a><a href="#method">Method</a><a href="#results">Results</a><a href="#cite">Cite</a>
       </div>
       <a class="cta" href="#demo">Try the demo</a>
     </div>
@@ -45,27 +45,8 @@
     </div>
   </header>
 
-  <section class="stats">
+  <section class="sec" id="demo">
     <div class="wrap">
-      <div class="statgrid">
-        <div class="stat reveal"><b>46.18 dB</b><span>PSNR on Real-MFF</span><small>next best method: 40.64 dB</small></div>
-        <div class="stat reveal"><b>0.9891</b><span>SSIM on Real-MFF</span><small>next best method: 0.9885</small></div>
-        <div class="stat reveal"><b>0.6899</b><span>Q<sup>AB/F</sup> on MFFW</span><small>next best method: 0.6366</small></div>
-      </div>
-      <p class="statnote">Results reported in the paper (ICDSA 2024), compared with CNN, MFF-GAN, SESF, ZMFF and MDLSR.</p>
-    </div>
-  </section>
-
-  <section class="sec" id="how">
-    <div class="wrap narrow">
-      <div class="sechead reveal"><p class="eyebrow">Abstract</p><h2>Merging focus, pixel by pixel</h2></div>
-      <p>Only part of a photo is sharp when the camera focuses at one depth. This matters in focus stacking, microscopy, surveillance and macro photography, where the <b>defocus spread effect</b> makes it hard to keep every detail.</p>
-      <p>PDMNet separates the problem into two stages. The network uses the wavelet transform and is trained end-to-end with a fully focused image to predict a gray-scale decision mask, which represents varying levels of information from different sources. The second stage is an iterative algorithm that thresholds the mask by finding the threshold with the highest edge information (Q<sup>AB/F</sup>). On the Multi-focus Image Fusion in the Wild (MFFW) dataset the method surpasses the compared state-of-the-art methods.</p>
-    </div>
-  </section>
-
-  <section class="band" id="demo">
-    <div class="wrap narrow">
       <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Upload two shots of the same scene focused at different depths, or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
       <div class="demo-card">
         <div class="demo-row">
@@ -81,24 +62,46 @@
         <p><button id="run" class="demo-primary" disabled>Fuse images</button></p>
         <p id="status" role="status" aria-live="polite">Loading model…</p>
       </div>
-      <div class="demo-card demo-results" id="results" hidden>
-        <figure><canvas id="cvA"></canvas><figcaption>Photo A</figcaption></figure>
-        <figure><canvas id="cvB"></canvas><figcaption>Photo B</figcaption></figure>
-        <figure class="demo-big" hidden><canvas id="cvOut"></canvas><figcaption>Fused result</figcaption></figure>
-        <figure class="demo-big" hidden><canvas id="cvMap"></canvas><figcaption>Weight map: red = take from A, green = boundary term (A), blue = take from B</figcaption></figure>
+      <div class="demo-results" id="results">
+        <figure><div class="frame" data-ph="Photo A appears here"><canvas id="cvA"></canvas></div><figcaption>Photo A</figcaption></figure>
+        <figure><div class="frame" data-ph="Photo B appears here"><canvas id="cvB"></canvas></div><figcaption>Photo B</figcaption></figure>
+        <figure><div class="frame" data-ph="Fused result appears here"><canvas id="cvOut"></canvas></div><figcaption>Fused result</figcaption></figure>
+        <figure><div class="frame" data-ph="Weight map appears here"><canvas id="cvMap"></canvas></div><figcaption>Weight map: red = take from A, green = boundary term (A), blue = take from B</figcaption></figure>
       </div>
       <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint.</small></p>
       <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
     </div>
   </section>
 
-  <section class="sec" id="method">
-    <div class="wrap narrow">
+  <section class="stats band">
+    <div class="wrap">
+      <div class="statgrid">
+        <div class="stat reveal"><b>46.18 dB</b><span>PSNR on Real-MFF</span><small>next best method: 40.64 dB</small></div>
+        <div class="stat reveal"><b>0.9891</b><span>SSIM on Real-MFF</span><small>next best method: 0.9885</small></div>
+        <div class="stat reveal"><b>0.6899</b><span>Q<sup>AB/F</sup> on MFFW</span><small>next best method: 0.6366</small></div>
+      </div>
+      <p class="statnote">Results reported in the paper (ICDSA 2024), compared with CNN, MFF-GAN, SESF, ZMFF and MDLSR.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="how">
+    <div class="wrap">
+      <div class="sechead reveal"><p class="eyebrow">Abstract</p><h2>Merging focus, pixel by pixel</h2></div>
+      <div class="cols2">
+        <p>Only part of a photo is sharp when the camera focuses at one depth. This matters in focus stacking, microscopy, surveillance and macro photography, where the <b>defocus spread effect</b> makes it hard to keep every detail.</p>
+        <p>PDMNet separates the problem into two stages. The network uses the wavelet transform and is trained end-to-end with a fully focused image to predict a gray-scale decision mask, which represents varying levels of information from different sources. The second stage is an iterative algorithm that thresholds the mask by finding the threshold with the highest edge information (Q<sup>AB/F</sup>). On the Multi-focus Image Fusion in the Wild (MFFW) dataset the method surpasses the compared state-of-the-art methods.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="method">
+    <div class="wrap">
       <div class="sechead reveal"><p class="eyebrow">Method</p><h2>Two stages: predict, then refine</h2></div>
-      <ul>
+      <ul class="stages">
         <li><b>Stage 1, PDMNet:</b> a U-Net-like encoder-decoder with a siamese encoder (shared weights) and a fusion block. Discrete wavelet transform (DWT) features are concatenated with the CNN features, because high-frequency content marks sharp regions. The network predicts a <b>probabilistic decision mask</b>: each value says how much of a pixel should come from each source, instead of a hard 0/1 label.</li>
         <li><b>Stage 2, iterative thresholding:</b> the mask is binarised with the threshold that maximises Q<sup>AB/F</sup>, the edge-information metric, which corrects boundary errors caused by the defocus spread effect.</li>
       </ul>
+      <div class="figs2">
       <figure class="image-container">
         <img src="PDMNet.png" alt="PDMNet architecture: siamese encoder, fusion block and decoder">
         <figcaption>PDMNet architecture</figcaption>
@@ -107,12 +110,15 @@
         <img src="blockdiagram.png" alt="Workflow block diagram">
         <figcaption>Workflow block diagram</figcaption>
       </figure>
+      </div>
     </div>
   </section>
 
-  <section class="band" id="results">
-    <div class="wrap narrow">
+  <section class="sec" id="results">
+    <div class="wrap">
       <div class="sechead reveal"><p class="eyebrow">Results</p><h2>Compared with five published methods</h2></div>
+      <div class="tbl2">
+        <div>
       <h3>Real-MFF (710 pairs, with ground truth)</h3>
       <div class="table-wrap"><table>
         <thead><tr><th>Method</th><th>SSIM</th><th>PSNR (dB)</th></tr></thead>
@@ -125,6 +131,8 @@
           <tr class="best"><td>PDMNet (proposed)</td><td><b>0.9891</b></td><td><b>46.18</b></td></tr>
         </tbody>
       </table></div>
+        </div>
+        <div>
       <h3>MFFW (13 pairs, no ground truth)</h3>
       <div class="table-wrap"><table>
         <thead><tr><th>Method</th><th>Q<sup>AB/F</sup></th><th>Q<sub>NCIE</sub></th><th>Q<sub>CB</sub></th></tr></thead>
@@ -138,6 +146,8 @@
         </tbody>
       </table></div>
       <p class="note"><small>On MFFW the proposed row uses the output after iterative thresholding, which maximises Q<sup>AB/F</sup> directly. On Real-MFF the model output is used without post-processing.</small></p>
+        </div>
+      </div>
       <h3>Wavelet decomposition ablation (MFFW)</h3>
       <div class="table-wrap"><table>
         <thead><tr><th>Wavelet levels</th><th>Q<sub>NCIE</sub></th><th>Q<sup>AB/F</sup></th><th>Q<sub>CB</sub></th></tr></thead>
@@ -157,8 +167,8 @@
     </div>
   </section>
 
-  <section class="sec" id="cite">
-    <div class="wrap narrow">
+  <section class="band" id="cite">
+    <div class="wrap">
       <div class="sechead reveal"><p class="eyebrow">Cite</p><h2>Use PDMNet in your work</h2></div>
       <div class="bib">
         <button id="copybib" type="button">Copy</button>
@@ -221,7 +231,7 @@
   const loadImageFromUrl = async url => loadImageFromBlob(await (await fetch(url)).blob());
 
   function drawTo(canvas, im, w, h) {
-    canvas.width = w; canvas.height = h;
+    canvas.width = w; canvas.height = h; if (canvas.parentElement) canvas.parentElement.classList.add('has');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(im, 0, 0, w, h);
     return ctx.getImageData(0, 0, w, h);
@@ -256,6 +266,7 @@
       const A = drawTo($('cvA'), imgs.A, W, H), B = drawTo($('cvB'), imgs.B, W, H);
       const out = $('cvOut'); out.width = W; out.height = H;
       const map = $('cvMap'); map.width = W; map.height = H;
+      out.parentElement.classList.add('has'); map.parentElement.classList.add('has');
       const oc = out.getContext('2d'), mc = map.getContext('2d');
       const od = oc.createImageData(W, H), md = mc.createImageData(W, H), n = NET * NET;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -266,8 +277,6 @@
         md.data[i] = 255 * w0; md.data[i+1] = 255 * w1; md.data[i+2] = 255 * w2; md.data[i+3] = 255;
       }
       oc.putImageData(od, 0, 0); mc.putImageData(md, 0, 0);
-      $('results').hidden = false;
-      document.querySelectorAll('#results figure.demo-big').forEach(f => f.hidden = false);
       setStatus(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
     } catch (e) {
       console.error(e); setStatus('Something went wrong: ' + e.message, true);
@@ -278,7 +287,6 @@
   function preview(which) {          // show the chosen photo straight away
     const im = imgs[which], k = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight));
     drawTo($('cv' + which), im, Math.max(1, Math.round(im.naturalWidth * k)), Math.max(1, Math.round(im.naturalHeight * k)));
-    $('results').hidden = false;
   }
 
   async function setImage(which, loader) {
