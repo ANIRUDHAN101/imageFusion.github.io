@@ -1,4 +1,4 @@
-"""Export a trained SegmentFocus checkpoint to ONNX for the in-browser demo (docs/index.html).
+"""Export a trained SegmentFocus checkpoint to ONNX for the in-browser demo (demo/index.html).
 
     python -m scripts.export_onnx --model-name segment_focus_32_4_3 --epoch 57 --feature-dim 32 32 32 --depth 4
 
