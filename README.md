@@ -1,18 +1,64 @@
-# image-fusion: multi-focus image fusion with a learned focus map
+# Multi-Focus Image Fusion Using Deep Learning  
 
-Given two photos of the same scene focused at different depths, the model predicts a
-per-pixel 3-way weight map (softmax) and blends `source_1`, `source_2` and a
-boundary/"diffusion" term into one all-in-focus image.
+![Workflow Block Diagram](blockdiagram.png)
 
-**[Try it in your browser](https://anirudhan101.github.io/imageFusion.github.io/)**: upload two photos (or pick a sample) and
-get the fused result; everything runs locally via ONNX Runtime Web, nothing is uploaded.
-*(The demo goes live once the model has been retrained and `docs/model.onnx` is published, see "Publish the demo".)*
+## **Overview**  
+Multi-focus image fusion addresses the challenge of combining multiple images of a scene, each focused on different regions, into a single, fully focused image. This project introduces a novel deep-learning-based approach that leverages a custom architecture, **PDMNet**, to achieve state-of-the-art performance in image fusion tasks.
 
-![license](https://img.shields.io/github/license/ANIRUDHAN101/imageFusion.github.io)
-![python](https://img.shields.io/badge/python-3.10-blue)
-![pytorch](https://img.shields.io/badge/PyTorch-2.2-ee4c2c)
+### **Why Multi-Focus Image Fusion?**  
+Capturing a fully focused image is often impossible due to the **defocus spread effect**, where objects at varying depths appear blurry. Multi-focus image fusion combines the best-focused regions of multiple input images into one fully focused output. This is crucial in domains like:  
+- **Medical Imaging**  
+- **Microscopy**  
+- **Photography**
 
-## How it works (`src/fusionModel/nn/segment.py`, class `SegmentFocus`)
+---
+
+## **Methodology**  
+
+### **1. Feature Extraction and Transformation**  
+The project introduces **PDMNet**, a custom neural network designed to enhance fusion quality. Key innovations include:  
+- Integration of **Discrete Wavelet Transform (DWT)** to capture multi-scale and frequency-domain features.  
+- Effective encoding of focused regions from multiple input images.
+
+![PDMNet Architecture](PDMNet.png)
+
+### **2. Image Reconstruction**  
+Reconstruction involves merging the extracted features from PDMNet to create a single, fully focused image.  
+
+The entire process is illustrated in the workflow diagram below:  
+![Workflow Diagram](blockdiagram.png)
+
+---
+
+## **Results**  
+This approach achieved a **0.061% improvement in SSIM (Structural Similarity Index)** compared to existing state-of-the-art methods, demonstrating superior fusion quality.  
+
+### **Visualization of Results**  
+Below are sample results showcasing the effectiveness of the proposed method:  
+![Fusion Results](result.png)
+
+---
+
+## **Conference and Review**  
+This work was presented at the **5th International Conference on Data Science and Applications (ICDSA 2024)** and is currently **under review** for publication.
+
+---
+
+## **Technologies and Tools**  
+- **Deep Learning Framework:** PyTorch  
+- **Custom Network Architecture:** PDMNet  
+- **Discrete Wavelet Transform (DWT)**  
+- **Performance Metric:** Structural Similarity Index (SSIM)
+
+---
+
+---
+
+## **Try it**
+**[Open the in-browser demo](https://anirudhan101.github.io/imageFusion.github.io/demo/)**: upload two photos (or pick a sample) and get the fused result.
+Everything runs locally via ONNX Runtime Web; nothing is uploaded. *(The demo goes live once the retrained model is exported to `demo/model.onnx`, see "Publish the demo".)*
+
+## Code: how the implementation works (`src/fusionModel/nn/segment.py`, class `SegmentFocus`)
 1. Both inputs go to grayscale and through a shared encoder (`EncoderBLock`), with Haar-wavelet
    (DWT) detail maps injected at each level.
 2. A decoder (`DecoderBlock`) fuses the two feature pyramids level by level.
@@ -45,14 +91,13 @@ pip install -r requirements.txt
 5. **Check the install**: `python -m pytest tests/`
 
 ## Publish the demo (GitHub Pages)
-The demo page is `docs/index.html`; it loads `docs/model.onnx` and runs it with ONNX Runtime Web.
+The project page is served from the repo root (`index.html`) and the demo from `demo/`; the demo loads `demo/model.onnx` and runs it with ONNX Runtime Web.
 1. Train (see Reproduce) and pick a checkpoint.
 2. Export it (needs `pip install onnx onnxruntime`; the export checks the ONNX output against PyTorch):
-   `python -m scripts.export_onnx --model-name segment_focus_32_4_3 --epoch 57 --feature-dim 32 32 32 --depth 4`
-   This writes `docs/model.onnx` (about 1 MB). The export swaps `pytorch_wavelets` for `src/fusionModel/nn/haar.py`,
-   a numerically identical Haar transform that ONNX can export.
-3. Commit `docs/` and in the GitHub repo go to *Settings, Pages, Deploy from a branch, branch `main`, folder `/docs`*.
-4. The page appears at `https://<user>.github.io/<repo>/`. Until `model.onnx` exists the page shows a notice instead of running.
+   `python -m scripts.export_onnx --model-name segment_focus_fixed_32_4_3 --epoch <best> --feature-dim 32 32 32 --depth 4 --out demo/model.onnx`
+   The export swaps `pytorch_wavelets` for `src/fusionModel/nn/haar.py`, a numerically identical Haar transform that ONNX can export.
+3. Commit `demo/model.onnx`; Pages (branch `wavelet-cnn-fusion`, folder `/`) rebuilds automatically.
+4. Until `model.onnx` exists the demo page shows a notice instead of running.
 
 The page blends the full-resolution photos itself from the network's three weight maps
 (`out = (w0 + w1) * A + w2 * B`, because channel 1 is `source_1` at test time).
@@ -66,7 +111,7 @@ The page blends the full-resolution photos itself from the network's three weigh
 | `src/loss/` | MSE / FFT / edge losses |
 | `scripts/` | `train.py`, `train_step.py`, `val_step.py`, `test_step.py`, `export_onnx.py`, `metrics.py`, `defocus_correction*.py` |
 | `config/` | `paths.py` (all file locations) and pipeline settings |
-| `docs/` | GitHub Pages demo (`index.html`, sample photos, `model.onnx` after export) |
+| `demo/` | GitHub Pages demo (`index.html`, sample photos, `model.onnx` after export) |
 | `tests/` | CPU smoke tests |
 | `notebooks/` | exploration notebooks |
 | `legacy/` | older JAX-era / stale scripts that no longer import cleanly; kept for reference |
