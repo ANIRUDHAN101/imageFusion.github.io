@@ -3,59 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Multi-Focus Image Fusion</title>
+  <title>PDMNet: Multi-Focus Image Fusion</title>
+  <meta name="description" content="PDMNet: a probabilistic decision mask network with iterative thresholding for multi-focus image fusion (ICDSA 2024). Try it in your browser.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Multi-Focus Image Fusion Using Deep Learning</h1>
-    <p>A novel approach to image fusion, presented at the 5th International Conference on Data Science and Applications (ICDSA 2024).</p>
+  <header class="hero">
+    <p class="venue">ICDSA 2024 &middot; Lecture Notes in Networks and Systems 1266</p>
+    <h1>PDMNet: Probabilistic Decision Mask Network with Iterative Thresholding for Multi-focus Image Fusion</h1>
+    <p class="authors">K. S. Anirudhan, P. N. Kumar, K. Raghesh Krishnan</p>
+    <p class="affil">Department of Computer Science and Engineering, Amrita School of Computing, Amrita Vishwa Vidyapeetham, Coimbatore, India</p>
+    <p class="links">
+      <a class="btn primary" href="#demo">Try the demo</a>
+      <a class="btn" href="https://doi.org/10.1007/978-981-96-2647-2_15" target="_blank" rel="noopener">Paper (Springer)</a>
+      <a class="btn" href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">Code</a>
+      <a class="btn" href="#cite">BibTeX</a>
+    </p>
   </header>
 
   <nav>
-    <a href="#introduction">Introduction</a>
-    <a href="#methodology">Methodology</a>
+    <a href="#abstract">Abstract</a>
+    <a href="#demo">Demo</a>
+    <a href="#method">Method</a>
     <a href="#results">Results</a>
-    <a href="#demo">Try it</a>
+    <a href="#cite">Cite</a>
     <a href="#contact">Contact</a>
   </nav>
 
   <main>
-    <section id="introduction">
-      <h2>Introduction</h2>
-      <p>
-        Capturing fully focused images using a camera is often challenging due to the <b>defocus spread effect</b>, where only parts of the scene are sharp. Multi-focus image fusion addresses this by combining images of the same scene, each focused on different regions, into a single, fully focused image. This technique is crucial in fields like medical imaging, microscopy, and photography, where clarity and sharpness are vital.
-      </p>
-    </section>
-
-    <section id="methodology">
-      <h2>Methodology</h2>
-      <p>
-        This work introduces a deep-learning-based approach to multi-focus image fusion, divided into two main stages:
-      </p>
-      <ul>
-        <li><b>Feature Extraction and Transformation:</b> A custom network, <b>PDMNet</b>, is developed to enhance performance by incorporating <b>Discrete Wavelet Transform (DWT)</b>, capturing multi-scale and frequency-domain features.</li>
-        <li><b>Image Reconstruction:</b> The output embeddings from PDMNet are reconstructed into a single image, retaining focused details from all input images.</li>
-      </ul>
-      <div class="image-container">
-        <h3>PDMNet Architecture:</h3>
-        <img src="PDMNet.png" alt="PDMNet Architecture">
-      </div>
-      <div class="image-container">
-        <h3>Workflow Block Diagram:</h3>
-        <img src="blockdiagram.png" alt="Workflow Block Diagram">
-      </div>
-      <p>
-        This approach achieved a <b>0.061% improvement in SSIM</b> (Structural Similarity Index) over the state-of-the-art methods, demonstrating superior fusion quality.
-      </p>
-    </section>
-
-    <section id="results">
-      <h2>Results</h2>
-      <p>The performance of the proposed system is visualized below:</p>
-      <div class="image-container">
-        <img src="result.png" alt="Fusion Results">
-      </div>
+    <section id="abstract">
+      <h2>Abstract</h2>
+      <p>In focus stacking and macro photography, gathering maximum information from images captured at different focal lengths without losing realism remains a challenge. PDMNet separates the segmentation task into two stages. The network uses the wavelet transform and is trained end-to-end with a fully focused image to predict a gray-scale decision mask, which represents varying levels of information from different sources. The second stage is an iterative algorithm that thresholds the mask by finding the threshold with the highest edge information (Q<sup>AB/F</sup>). On the Multi-focus Image Fusion in the Wild (MFFW) dataset the method surpasses the compared state-of-the-art methods.</p>
+      <p class="note">Multi-focus image fusion merges photos of one scene focused at different depths into a single, fully focused image. It matters for focus stacking, microscopy, surveillance and macro photography, where only part of any single shot is sharp (the <b>defocus spread effect</b>).</p>
     </section>
 
     <section id="demo">
@@ -81,21 +60,99 @@
         <figure class="demo-big" hidden><canvas id="cvOut"></canvas><figcaption>Fused result</figcaption></figure>
         <figure class="demo-big" hidden><canvas id="cvMap"></canvas><figcaption>Weight map: red = take from A, green = boundary term (A), blue = take from B</figcaption></figure>
       </div>
-      <p><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint. This demo model is a variant of the paper's network, trained on synthetic data; see the <a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">source code and training instructions</a>.</small></p>
+      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint.</small></p>
+      <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
+    </section>
+
+    <section id="method">
+      <h2>Method</h2>
+      <ul>
+        <li><b>Stage 1, PDMNet:</b> a U-Net-like encoder-decoder with a siamese encoder (shared weights) and a fusion block. Discrete wavelet transform (DWT) features are concatenated with the CNN features, because high-frequency content marks sharp regions. The network predicts a <b>probabilistic decision mask</b>: each value says how much of a pixel should come from each source, instead of a hard 0/1 label.</li>
+        <li><b>Stage 2, iterative thresholding:</b> the mask is binarised with the threshold that maximises Q<sup>AB/F</sup>, the edge-information metric, which corrects boundary errors caused by the defocus spread effect.</li>
+      </ul>
+      <figure class="image-container">
+        <img src="PDMNet.png" alt="PDMNet architecture: siamese encoder, fusion block and decoder">
+        <figcaption>PDMNet architecture</figcaption>
+      </figure>
+      <figure class="image-container">
+        <img src="blockdiagram.png" alt="Workflow block diagram">
+        <figcaption>Workflow block diagram</figcaption>
+      </figure>
+    </section>
+
+    <section id="results">
+      <h2>Results</h2>
+      <p>Numbers below are from the paper. Best result in each column is in bold.</p>
+      <h3>Real-MFF (710 pairs, with ground truth)</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Method</th><th>SSIM</th><th>PSNR (dB)</th></tr></thead>
+        <tbody>
+          <tr><td>CNN</td><td>0.9875</td><td>40.51</td></tr>
+          <tr><td>MFF-GAN</td><td>0.9644</td><td>31.38</td></tr>
+          <tr><td>SESF</td><td>0.9873</td><td>40.43</td></tr>
+          <tr><td>ZMFF</td><td>0.9879</td><td>40.64</td></tr>
+          <tr><td>MDLSR</td><td>0.9885</td><td>40.62</td></tr>
+          <tr class="best"><td>PDMNet (proposed)</td><td><b>0.9891</b></td><td><b>46.18</b></td></tr>
+        </tbody>
+      </table></div>
+      <h3>MFFW (13 pairs, no ground truth)</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Method</th><th>Q<sup>AB/F</sup></th><th>Q<sub>NCIE</sub></th><th>Q<sub>CB</sub></th></tr></thead>
+        <tbody>
+          <tr><td>CNN</td><td>0.6324</td><td>0.8201</td><td>0.6783</td></tr>
+          <tr><td>MFF-GAN</td><td>0.5744</td><td>0.8179</td><td>0.5851</td></tr>
+          <tr><td>SESF</td><td>0.6294</td><td>0.8191</td><td>0.6768</td></tr>
+          <tr><td>ZMFF</td><td>0.6366</td><td>0.8203</td><td>0.6760</td></tr>
+          <tr><td>MDLSR</td><td>0.6366</td><td>0.8203</td><td>0.6945</td></tr>
+          <tr class="best"><td>PDMNet (proposed)</td><td><b>0.6899</b></td><td><b>0.8386</b></td><td><b>0.7557</b></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note"><small>On MFFW the proposed row uses the output after iterative thresholding, which maximises Q<sup>AB/F</sup> directly. On Real-MFF the model output is used without post-processing.</small></p>
+      <h3>Wavelet decomposition ablation (MFFW)</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Wavelet levels</th><th>Q<sub>NCIE</sub></th><th>Q<sup>AB/F</sup></th><th>Q<sub>CB</sub></th></tr></thead>
+        <tbody>
+          <tr><td>0 (no wavelet)</td><td>0.8269</td><td>0.6197</td><td>0.6805</td></tr>
+          <tr class="best"><td>1</td><td><b>0.8386</b></td><td><b>0.6899</b></td><td><b>0.7557</b></td></tr>
+          <tr><td>2</td><td>0.8379</td><td>0.6833</td><td>0.7505</td></tr>
+          <tr><td>3</td><td>0.8379</td><td>0.6854</td><td>0.7473</td></tr>
+          <tr><td>4</td><td>0.8375</td><td>0.6595</td><td>0.7257</td></tr>
+          <tr><td>5</td><td>0.8376</td><td>0.6732</td><td>0.7417</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Qualitative comparison</h3>
+      <figure class="image-container">
+        <img src="result.png" alt="Qualitative fusion results on MFFW">
+      </figure>
+    </section>
+
+    <section id="cite">
+      <h2>Citation</h2>
+      <div class="bib">
+        <button id="copybib" type="button">Copy</button>
+<pre id="bibtex">@inproceedings{anirudhan2025pdmnet,
+  author    = {Anirudhan, K. S. and Kumar, P. N. and Krishnan, K. Raghesh},
+  title     = {{PDMNet}: Probabilistic Decision Mask Network with Iterative Thresholding for Multi-focus Image Fusion},
+  booktitle = {Data Science and Applications (ICDSA 2024)},
+  series    = {Lecture Notes in Networks and Systems},
+  volume    = {1266},
+  publisher = {Springer Nature Singapore},
+  year      = {2025},
+  doi       = {10.1007/978-981-96-2647-2_15}
+}</pre>
+      </div>
     </section>
 
     <footer id="contact">
       <h2>Contact</h2>
-      <p>For more details about this project, feel free to reach out:</p>
       <ul>
         <li>Email: <a href="mailto:anirudhan0ks@gmail.com">anirudhan0ks@gmail.com</a></li>
         <li>GitHub: <a href="https://github.com/ANIRUDHAN101" target="_blank" rel="noopener">github.com/ANIRUDHAN101</a></li>
       </ul>
-      <p>
-        &copy; 2024&ndash;2026 Anirudhan K S. Presented at ICDSA 2024. Work under review.
-      </p>
+      <p>&copy; 2024&ndash;2026 Anirudhan K S. Published in <i>Data Science and Applications</i> (ICDSA 2024), Springer.</p>
     </footer>
   </main>
+
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
 <script>
 (() => {
@@ -209,6 +266,12 @@
   loadModel();
 })();
 </script>
+<script>
+document.getElementById('copybib').addEventListener('click', async e => {
+  try { await navigator.clipboard.writeText(document.getElementById('bibtex').textContent); e.target.textContent = 'Copied'; }
+  catch (err) { e.target.textContent = 'Select and copy'; }
+  setTimeout(() => e.target.textContent = 'Copy', 1800);
+});
+</script>
 </body>
 </html>
-
