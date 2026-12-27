@@ -1,0 +1,3 @@
+[submodule "src/fusionModel/nn/crfasrnn_pytorch"]
+	path = src/fusionModel/nn/crfasrnn_pytorch
+	url = https://github.com/sadeepj/crfasrnn_pytorch.git
