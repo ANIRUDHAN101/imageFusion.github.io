@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="f7de206b">
+<html lang="en" data-build="85c412cd">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -72,16 +72,18 @@
             <div class="arrowc" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
             <figure class="shot big"><img src="demo/samples/chip3_out.jpg" alt="Circuit board, fused result"><figcaption class="good">Fused result<span>3 images, everything in focus</span></figcaption></figure>
           </div>
-          <div class="flow3 scene n2" style="--n:2">
+          <div class="flow3 scene n4" style="--n:4">
             <div class="inputs">
-              <figure class="shot" style="--i:0"><img src="demo/samples/fly2_A.jpg" alt="Insect close-up, photo A: head in focus"><figcaption>Photo A<span>head in focus</span></figcaption></figure>
-              <figure class="shot" style="--i:1"><img src="demo/samples/fly2_B.jpg" alt="Insect close-up, photo B: wings and leaf in focus"><figcaption>Photo B<span>wings and leaf in focus</span></figcaption></figure>
+              <figure class="shot" style="--i:0"><img src="demo/samples/eye4_A.jpg" alt="Fly's eye under a microscope, photo A: eye centre in focus"><figcaption>Photo A<span>eye centre in focus</span></figcaption></figure>
+              <figure class="shot" style="--i:1"><img src="demo/samples/eye4_B.jpg" alt="Fly's eye under a microscope, photo B: upper eye in focus"><figcaption>Photo B<span>upper eye in focus</span></figcaption></figure>
+              <figure class="shot" style="--i:2"><img src="demo/samples/eye4_C.jpg" alt="Fly's eye under a microscope, photo C: rim and bristles in focus"><figcaption>Photo C<span>rim and bristles in focus</span></figcaption></figure>
+              <figure class="shot" style="--i:3"><img src="demo/samples/eye4_D.jpg" alt="Fly's eye under a microscope, photo D: head edge in focus"><figcaption>Photo D<span>head edge in focus</span></figcaption></figure>
             </div>
             <div class="arrowc" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            <figure class="shot big"><img src="demo/samples/fly2_out.jpg" alt="Insect close-up, fused result"><figcaption class="good">Fused result<span>2 images, everything in focus</span></figcaption></figure>
+            <figure class="shot big"><img src="demo/samples/eye4_out.jpg" alt="Fly's eye under a microscope, fused result"><figcaption class="good">Fused result<span>a fly's eye from 4 microscope images</span></figcaption></figure>
           </div>
         </div>
-        <div class="scenenav"><button type="button" class="on" aria-pressed="true">Photography</button><button type="button" aria-pressed="false">Circuit board</button><button type="button" aria-pressed="false">Insect close-up</button><button type="button" class="pp" aria-label="Pause animation">&#10074;&#10074;</button></div>
+        <div class="scenenav"><button type="button" class="on" aria-pressed="true">Photography</button><button type="button" aria-pressed="false">Circuit board</button><button type="button" aria-pressed="false">Microscopy</button><button type="button" class="pp" aria-label="Pause animation">&#10074;&#10074;</button></div>
       </div>
     </div>
   </header>
@@ -107,22 +109,22 @@
             <button type="button" class="sample" data-sample="3"><img src="demo/samples/pair3_A.jpg" alt=""><img src="demo/samples/pair3_B.jpg" alt=""><span>Sunflowers</span></button>
             <button type="button" class="sample" data-sample="7"><img src="demo/samples/pair7_A.jpg" alt=""><img src="demo/samples/pair7_B.jpg" alt=""><span>Blossom</span></button>
             <button type="button" class="sample" data-sample="11"><img src="demo/samples/pair11_A.jpg" alt=""><img src="demo/samples/pair11_B.jpg" alt=""><span>Poinsettia</span></button>
-            <button type="button" class="sample" data-sample="fly"><img src="demo/samples/fly2_A.jpg" alt=""><img src="demo/samples/fly2_B.jpg" alt=""><span>Insect</span></button>
+            <button type="button" class="sample" data-sample="fly"><img src="demo/samples/fly2_A.jpg" alt=""><img src="demo/samples/fly2_B.jpg" alt=""><span>Fly</span></button>
             <button type="button" class="sample s3" data-sample="chip"><img src="demo/samples/chip3_A.jpg" alt=""><img src="demo/samples/chip3_B.jpg" alt=""><img src="demo/samples/chip3_C.jpg" alt=""><span>Circuit board (3 images)</span></button>
-            <button type="button" class="sample s4" data-sample="tissue"><img src="demo/samples/tissue4_A.jpg" alt=""><img src="demo/samples/tissue4_B.jpg" alt=""><img src="demo/samples/tissue4_C.jpg" alt=""><img src="demo/samples/tissue4_D.jpg" alt=""><span>Tissue (4 images, simulated)</span></button>
+            <button type="button" class="sample s4" data-sample="eye"><img src="demo/samples/eye4_A.jpg" alt=""><img src="demo/samples/eye4_B.jpg" alt=""><img src="demo/samples/eye4_C.jpg" alt=""><img src="demo/samples/eye4_D.jpg" alt=""><span>Fly's eye, microscope (4 images)</span></button>
           </div>
           </details>
           <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><label class="addbtn" id="addBtn">+ Add photos<input type="file" id="addFiles" accept="image/*" multiple></label><span id="status" role="status" aria-live="polite">Loading model…</span>
             <label class="switch"><input type="checkbox" id="shade" checked><span class="track" aria-hidden="true"></span>Colour shading</label></div>
       </div>
-      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). All photos should show the same scene from the same viewpoint. With three or more, they are fused one after another. The colour shading skips very small specks; the weight map shows everything. The tissue sample is a real microscope image (Center for Microscopy and Molecular Imaging, from scikit-image) with simulated defocus.</small></p>
+      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). All photos should show the same scene from the same viewpoint. With three or more, they are fused one after another. The colour shading skips very small specks; the weight map shows everything. Fly sample: <a href="https://commons.wikimedia.org/wiki/File:Focus_stacking_Tachinid_fly.jpg" target="_blank" rel="noopener">photos</a> by Muhammad Mahdi Karim, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>; our aligned and fused versions are shared under the same licence.</small></p>
       <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
     </div>
   </section>
 
   <section class="sec" id="domains">
     <div class="wrap">
-      <div class="sechead reveal"><p class="eyebrow">Other domains</p><h2>Beyond everyday photos</h2><p class="lead">The demo model was trained on ordinary photos only. Here it fuses electronics and insect close-ups with no retraining.</p></div>
+      <div class="sechead reveal"><p class="eyebrow">Other domains</p><h2>Beyond everyday photos</h2><p class="lead">The demo model was trained on ordinary photos only. Here it fuses electronics and microscope images with no retraining.</p></div>
       <div class="domgrid">
         <article class="dom">
           <h3>Circuit board inspection</h3>
@@ -136,14 +138,16 @@
           <button type="button" class="dombtn" data-sample="chip">Run it in the demo</button>
         </article>
         <article class="dom">
-          <h3>Insect close-up</h3>
-          <div class="domrow" style="--n:2">
-            <figure><img src="demo/samples/fly2_A.jpg" alt="Insect close-up, head in focus" loading="lazy"><figcaption>head in focus</figcaption></figure>
-            <figure><img src="demo/samples/fly2_B.jpg" alt="Insect close-up, wings and leaf in focus" loading="lazy"><figcaption>wings and leaf in focus</figcaption></figure>
-            <figure class="fused"><img src="demo/samples/fly2_out.jpg" alt="Insect close-up, Fused result" loading="lazy"><figcaption>Fused result</figcaption></figure>
+          <h3>Insect microscopy</h3>
+          <div class="domrow" style="--n:4">
+            <figure><img src="demo/samples/eye4_A.jpg" alt="Fly's eye, eye centre in focus" loading="lazy"><figcaption>eye centre</figcaption></figure>
+            <figure><img src="demo/samples/eye4_B.jpg" alt="Fly's eye, upper eye in focus" loading="lazy"><figcaption>upper eye</figcaption></figure>
+            <figure><img src="demo/samples/eye4_C.jpg" alt="Fly's eye, rim and bristles in focus" loading="lazy"><figcaption>rim and bristles</figcaption></figure>
+            <figure><img src="demo/samples/eye4_D.jpg" alt="Fly's eye, head edge in focus" loading="lazy"><figcaption>head edge</figcaption></figure>
+            <figure class="fused"><img src="demo/samples/eye4_out.jpg" alt="Fly's eye, fused result" loading="lazy"><figcaption>Fused result</figcaption></figure>
           </div>
-          <p>Two real macro shots of a tachinid fly, aligned to each other before fusing. <a href="https://commons.wikimedia.org/wiki/File:Focus_stacking_Tachinid_fly.jpg" target="_blank" rel="noopener">Photos</a> by Muhammad Mahdi Karim, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>; cropped, aligned and fused versions are shared under the same licence.</p>
-          <button type="button" class="dombtn" data-sample="fly">Run it in the demo</button>
+          <p>A fly's eye: four images from a real 32-image microscope focus stack, each focused at a different depth. Images: Philippe Th&eacute;venaz, EPFL, from the <a href="https://github.com/Biomedical-Imaging-Group/EDF-Extended-Depth-of-Field" target="_blank" rel="noopener">EDF project</a> (GPL-3.0); contrast adjusted.</p>
+          <button type="button" class="dombtn" data-sample="eye">Run it in the demo</button>
         </article>
       </div>
     </div>
@@ -284,7 +288,7 @@
   const NET = 256, N = NET * NET, MAXOUT = 1024, MAXN = 8;
   const $ = id => document.getElementById(id), name = k => String.fromCharCode(65 + k);
   const PAL = [[255, 45, 40], [30, 110, 255], [52, 199, 89], [255, 204, 0], [200, 70, 220], [30, 200, 215], [255, 140, 0], [150, 110, 255]];
-  const SETS = { 3: ['pair3', 2], 7: ['pair7', 2], 11: ['pair11', 2], chip: ['chip3', 3], fly: ['fly2', 2], tissue: ['tissue4', 4] };
+  const SETS = { 3: ['pair3', 2], 7: ['pair7', 2], 11: ['pair11', 2], chip: ['chip3', 3], fly: ['fly2', 2], eye: ['eye4', 4] };
   const statusEl = $('status'), runBtn = $('run'), results = $('results'), ins = $('ins');
   let session = null, imgs = [null, null], slots = [], fromSample = false;
   let job = 0;                       // goes up whenever the photos change, so an outdated run stops
@@ -595,7 +599,7 @@ document.getElementById('copybib').addEventListener('click', async e => {
 </script>
 <script>
 (() => {
-  // hero: photography, circuit board, insect close-up in turn; each scene brings in its photos, then reveals the fused image
+  // hero: photography, circuit board, microscopy in turn; each scene brings in its photos, then reveals the fused image
   const show = document.getElementById('show'), scenes = [...show.querySelectorAll('.scene')], tabs = [...show.querySelectorAll('.scenenav button:not(.pp)')], pp = show.querySelector('.pp');
   let at = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, left = 7000;
   const go = i => {
