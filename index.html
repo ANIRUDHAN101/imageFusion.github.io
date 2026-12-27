@@ -22,7 +22,7 @@
   </header>
 
   <nav>
-    <a href="#abstract">Abstract</a>
+    <a href="#abstract">How it works</a>
     <a href="#demo">Demo</a>
     <a href="#method">Method</a>
     <a href="#results">Results</a>
@@ -32,9 +32,42 @@
 
   <main>
     <section id="abstract">
-      <h2>Abstract</h2>
-      <p>In focus stacking and macro photography, gathering maximum information from images captured at different focal lengths without losing realism remains a challenge. PDMNet separates the segmentation task into two stages. The network uses the wavelet transform and is trained end-to-end with a fully focused image to predict a gray-scale decision mask, which represents varying levels of information from different sources. The second stage is an iterative algorithm that thresholds the mask by finding the threshold with the highest edge information (Q<sup>AB/F</sup>). On the Multi-focus Image Fusion in the Wild (MFFW) dataset the method surpasses the compared state-of-the-art methods.</p>
-      <p class="note">Multi-focus image fusion merges photos of one scene focused at different depths into a single, fully focused image. It matters for focus stacking, microscopy, surveillance and macro photography, where only part of any single shot is sharp (the <b>defocus spread effect</b>).</p>
+      <h2>Abstract in 30 seconds</h2>
+      <p>Only part of a photo is sharp when the camera focuses at one depth. <b>PDMNet</b> takes two photos of one scene, decides for each pixel which photo is sharper, and merges them into one image that is sharp everywhere. Press play to watch it work, stage by stage.</p>
+
+      <div class="anim" id="anim" aria-label="Animated explanation of how PDMNet works">
+        <div class="anim-stage">
+          <div class="step" data-step="0">
+            <div class="pair"><figure><canvas id="aA"></canvas><figcaption>Photo A</figcaption></figure><figure><canvas id="aB"></canvas><figcaption>Photo B</figcaption></figure></div>
+          </div>
+          <div class="step" data-step="1">
+            <div class="pair"><figure><canvas id="hA"></canvas><figcaption>Fine detail in A</figcaption></figure><figure><canvas id="hB"></canvas><figcaption>Fine detail in B</figcaption></figure></div>
+          </div>
+          <div class="step" data-step="2">
+            <div class="pair"><figure><canvas id="mk"></canvas><figcaption>Probability map: white = use A, black = use B</figcaption></figure><figure><canvas id="mkf"></canvas><figcaption>Blend using the soft map</figcaption></figure></div>
+          </div>
+          <div class="step" data-step="3">
+            <div class="pair three"><figure><canvas id="thm"></canvas><figcaption id="thcap">Mask at threshold</figcaption></figure><figure><canvas id="thf"></canvas><figcaption>Fused with that mask</figcaption></figure><figure><canvas id="thc"></canvas><figcaption>Edge-preservation score by threshold</figcaption></figure></div>
+          </div>
+          <div class="step" data-step="4">
+            <div class="pair three"><figure><canvas id="rA"></canvas><figcaption>Photo A</figcaption></figure><figure><canvas id="rF"></canvas><figcaption><b>Fused: sharp everywhere</b></figcaption></figure><figure><canvas id="rB"></canvas><figcaption>Photo B</figcaption></figure></div>
+          </div>
+        </div>
+        <div class="anim-text"><h3 id="anim-title"></h3><p id="anim-cap"></p></div>
+        <div class="anim-ctrl">
+          <button type="button" id="aprev" aria-label="Previous step">&#9664;</button>
+          <button type="button" id="aplay" aria-label="Play or pause">&#10074;&#10074;</button>
+          <button type="button" id="anext" aria-label="Next step">&#9654;</button>
+          <span class="dots" id="adots"></span>
+        </div>
+        <p class="note"><small>Illustration on a sample photo pair. The wavelet detail is computed for real (Haar, level 1). The probability map and score are simple stand-ins computed in your browser to show the idea, not the trained network&rsquo;s own output.</small></p>
+      </div>
+
+      <details class="fullabs">
+        <summary>Read the full abstract</summary>
+        <p>In focus stacking and macro photography, gathering maximum information from images captured at different focal lengths without losing realism remains a challenge. PDMNet separates the segmentation task into two stages. The network uses the wavelet transform and is trained end-to-end with a fully focused image to predict a gray-scale decision mask, which represents varying levels of information from different sources. The second stage is an iterative algorithm that thresholds the mask by finding the threshold with the highest edge information (Q<sup>AB/F</sup>). On the Multi-focus Image Fusion in the Wild (MFFW) dataset the method surpasses the compared state-of-the-art methods.</p>
+        <p class="note">Multi-focus image fusion matters for focus stacking, microscopy, surveillance and macro photography, where only part of any single shot is sharp (the <b>defocus spread effect</b>).</p>
+      </details>
     </section>
 
     <section id="demo">
@@ -272,6 +305,129 @@ document.getElementById('copybib').addEventListener('click', async e => {
   catch (err) { e.target.textContent = 'Select and copy'; }
   setTimeout(() => e.target.textContent = 'Copy', 1800);
 });
+</script>
+<script>
+(() => {
+  const STEPS = [
+    ['1. Two photos, different focus', 'Each photo is sharp in a different place. A is sharp up close, B is sharp far away. Neither is good alone.'],
+    ['2. The wavelet transform finds fine detail', 'A discrete wavelet transform pulls out the high-frequency detail. Sharp regions have lots of it (bright), blurry regions almost none (dark).'],
+    ['3. The network predicts a probability map', 'Comparing the detail from both photos, PDMNet outputs a gray-scale map: how likely each pixel is to be sharper in A or in B. It is soft, not a hard 0/1 cut.'],
+    ['4. Iterative thresholding picks the best cut', 'The soft map is turned into a clean mask by trying many thresholds and keeping the one that preserves the most edge information (Q<sup>AB/F</sup> in the paper).'],
+    ['5. One image, sharp everywhere', 'The mask picks the sharp pixels from each photo and merges them into the final image.']
+  ];
+  const $ = id => document.getElementById(id);
+  const root = $('anim'); if (!root) return;
+  const steps = [...root.querySelectorAll('.step')];
+  const W = 200; let H = 0, imgA, imgB, gA, gB, mSoft, best = 0.5, curve = [], ready = false;
+  let cur = 0, playing = true, timer = null, raf = 0;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function load(url) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; }); }
+  function grab(im) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W, H); return x.getImageData(0, 0, W, H); }
+  const gray = d => { const g = new Float32Array(W * H); for (let i = 0; i < W * H; i++) g[i] = (0.299 * d.data[4*i] + 0.587 * d.data[4*i+1] + 0.114 * d.data[4*i+2]) / 255; return g; };
+  function size(c) { c.width = W; c.height = H; return c.getContext('2d'); }
+  function putGray(id, arr, ramp) {
+    const ctx = size($(id)), im = ctx.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) { const v = Math.max(0, Math.min(1, arr[i])); const k = 4 * i;
+      if (ramp) { im.data[k] = 255 * Math.min(1, v * 1.6); im.data[k+1] = 255 * Math.pow(v, 1.6); im.data[k+2] = 255 * (0.35 + 0.65 * v) * (1 - 0.5 * v); }
+      else { im.data[k] = im.data[k+1] = im.data[k+2] = 255 * v; }
+      im.data[k+3] = 255; }
+    ctx.putImageData(im, 0, 0);
+  }
+  function putRGB(id, d) { size($(id)).putImageData(d, 0, 0); }
+  function blend(mask) { const o = new ImageData(W, H); for (let i = 0; i < W * H; i++) { const m = mask[i], k = 4 * i;
+      for (let c = 0; c < 3; c++) o.data[k+c] = m * imgA.data[k+c] + (1 - m) * imgB.data[k+c]; o.data[k+3] = 255; } return o; }
+  function boxBlur(src, w, h, r) {
+    const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += src[y*w+xx]; n++; } } tmp[y*w+x] = s / n; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += tmp[yy*w+x]; n++; } } out[y*w+x] = s / n; }
+    return out;
+  }
+  function haarDetail(g) {              // level-1 Haar: |LH|,|HL|,|HH| combined, at full working size (each 2x2 block shares a value)
+    const out = new Float32Array(W * H);
+    for (let y = 0; y + 1 < H; y += 2) for (let x = 0; x + 1 < W; x += 2) {
+      const a = g[y*W+x], b = g[y*W+x+1], c = g[(y+1)*W+x], d = g[(y+1)*W+x+1];
+      const lh = (a + b - c - d) / 2, hl = (a - b + c - d) / 2, hh = (a - b - c + d) / 2;
+      const m = Math.sqrt(lh*lh + hl*hl + hh*hh);
+      out[y*W+x] = out[y*W+x+1] = out[(y+1)*W+x] = out[(y+1)*W+x+1] = m;
+    }
+    return out;
+  }
+  function grad(g) { const o = new Float32Array(W * H); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const gx = g[y*W+x+1] - g[y*W+x-1], gy = g[(y+1)*W+x] - g[(y-1)*W+x]; o[y*W+x] = Math.sqrt(gx*gx + gy*gy); } return o; }
+  let gradA, gradB;
+  function score(mask) {   // simplified Q^AB/F: gradient-magnitude ratio to each source, weighted by that source's gradient
+    let num = 0, den = 0;
+    for (let i = 0; i < W * H; i++) {
+      const gf = mask[i] > 0.5 ? gradA[i] : gradB[i];
+      const qa = Math.max(gradA[i], gf) > 1e-6 ? Math.min(gradA[i], gf) / Math.max(gradA[i], gf) : 1;
+      const qb = Math.max(gradB[i], gf) > 1e-6 ? Math.min(gradB[i], gf) / Math.max(gradB[i], gf) : 1;
+      num += qa * gradA[i] + qb * gradB[i]; den += gradA[i] + gradB[i];
+    }
+    return den ? num / den : 0;
+  }
+  const hard = t => { const m = new Float32Array(W * H); for (let i = 0; i < W * H; i++) m[i] = mSoft[i] > t ? 1 : 0; return m; };
+
+  async function init() {
+    const [a, b] = await Promise.all([load('demo/samples/pair7_A.jpg'), load('demo/samples/pair7_B.jpg')]);
+    H = Math.round(W * a.naturalHeight / a.naturalWidth); H -= H % 2;
+    imgA = grab(a); imgB = grab(b); gA = gray(imgA); gB = gray(imgB); gradA = grad(gA); gradB = grad(gB);
+    const dA = haarDetail(gA), dB = haarDetail(gB);
+    const eA = boxBlur(dA, W, H, 6), eB = boxBlur(dB, W, H, 6);
+    mSoft = new Float32Array(W * H); for (let i = 0; i < W * H; i++) mSoft[i] = eA[i] / (eA[i] + eB[i] + 1e-4);
+    let mx = 0; for (let i = 0; i < W * H; i++) mx = Math.max(mx, dA[i], dB[i]);
+    const nd = (d) => d.map(v => Math.min(1, v / (mx * 0.45)));
+    putRGB('aA', imgA); putRGB('aB', imgB); putRGB('rA', imgA); putRGB('rB', imgB);
+    putGray('hA', nd(dA), true); putGray('hB', nd(dB), true);
+    putGray('mk', mSoft, false); putRGB('mkf', blend(mSoft));
+    curve = []; for (let t = 0.1; t <= 0.9001; t += 0.05) curve.push([t, score(hard(t))]);
+    best = curve.reduce((p, q) => q[1] > p[1] ? q : p)[0];
+    const fm = boxBlur(hard(best), W, H, 1); putRGB('rF', blend(fm));
+    ready = true;
+  }
+
+  function drawCurve(upto) {
+    const c = $('thc'); c.width = W; c.height = H; const x = c.getContext('2d'), pad = 14;
+    const css = getComputedStyle(document.documentElement);
+    const fg = css.getPropertyValue('--muted').trim() || '#888', ac = css.getPropertyValue('--accent').trim() || '#0b6bde', bg = css.getPropertyValue('--card').trim() || '#fff';
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    const ys = curve.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), span = Math.max(1e-6, hi - lo);
+    const X = t => pad + (t - 0.1) / 0.8 * (W - 2 * pad), Y = v => H - pad - (v - lo) / span * (H - 2 * pad);
+    x.strokeStyle = fg; x.lineWidth = 1; x.beginPath(); x.moveTo(pad, pad); x.lineTo(pad, H - pad); x.lineTo(W - pad, H - pad); x.stroke();
+    x.strokeStyle = ac; x.lineWidth = 2; x.beginPath(); let started = false;
+    curve.forEach(([t, v]) => { if (t <= upto + 1e-6) { started ? x.lineTo(X(t), Y(v)) : x.moveTo(X(t), Y(v)); started = true; } }); x.stroke();
+    const cp = curve.filter(p => p[0] <= upto + 1e-6).pop(); if (cp) { x.fillStyle = ac; x.beginPath(); x.arc(X(cp[0]), Y(cp[1]), 4, 0, 7); x.fill(); }
+    if (upto >= best - 1e-6) { x.fillStyle = fg; x.font = '11px system-ui'; x.fillText('best ' + best.toFixed(2), Math.min(W - 60, X(best) - 18), Math.max(11, Y(Math.max(...ys)) - 6)); }
+  }
+  function drawThreshold(t) {
+    putGray('thm', hard(t), false); putRGB('thf', blend(boxBlur(hard(t), W, H, 1)));
+    $('thcap').textContent = 'Mask at threshold ' + t.toFixed(2); drawCurve(t);
+  }
+  function sweep() {
+    clearTimeout(raf);
+    if (reduce) { drawThreshold(best); return; }
+    const t0 = performance.now(), dur = 3200;
+    const tick = now => { const p = Math.min(1, (now - t0) / dur), t = 0.1 + (best - 0.1) * (p * p * (3 - 2 * p)); drawThreshold(Math.round(t * 20) / 20); if (p < 1) raf = setTimeout(() => tick(performance.now()), 50); else drawThreshold(best); };
+    tick(performance.now());
+  }
+
+  function show(i) {
+    cur = (i + steps.length) % steps.length;
+    steps.forEach((s, k) => s.classList.toggle('active', k === cur));
+    $('anim-title').innerHTML = STEPS[cur][0]; $('anim-cap').innerHTML = STEPS[cur][1];
+    [...$('adots').children].forEach((d, k) => d.classList.toggle('on', k === cur));
+    if (cur === 3 && ready) sweep();
+  }
+  function schedule() { clearInterval(timer); if (playing && !reduce) timer = setInterval(() => show(cur + 1), 6500); }
+  function setPlaying(p) { playing = p; $('aplay').innerHTML = p ? '&#10074;&#10074;' : '&#9654;'; schedule(); }
+
+  STEPS.forEach((s, k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dot'; b.setAttribute('aria-label', 'Go to step ' + (k + 1)); b.addEventListener('click', () => { show(k); setPlaying(false); }); $('adots').appendChild(b); });
+  $('aprev').addEventListener('click', () => { show(cur - 1); setPlaying(false); });
+  $('anext').addEventListener('click', () => { show(cur + 1); setPlaying(false); });
+  $('aplay').addEventListener('click', () => setPlaying(!playing));
+  if (reduce) { playing = false; $('aplay').innerHTML = '&#9654;'; }
+  show(0);
+  init().then(() => { show(cur); schedule(); }).catch(e => { console.error(e); $('anim-cap').textContent = 'Could not load the sample photos for the animation.'; });
+})();
 </script>
 </body>
 </html>
