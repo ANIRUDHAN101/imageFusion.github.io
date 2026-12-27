@@ -6,7 +6,7 @@
   <title>PDMNet: sharp-everywhere photos from two shots</title>
   <meta name="description" content="PDMNet fuses two photos focused at different depths into one image that is sharp everywhere. Try it in your browser. ICDSA 2024.">
   <script>document.documentElement.classList.add('js')</script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=7e7b70c4">
 </head>
 <body>
   <nav class="topnav" id="top">
@@ -49,17 +49,19 @@
     <div class="wrap">
       <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Upload two shots of the same scene focused at different depths, or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
       <div class="demo-results" id="results">
-        <figure>
-          <div class="frame drop" id="dropA" data-ph="Click or drop photo A here"><canvas id="cvA"></canvas>
-            <label class="pickbtn" for="fileA"><span class="pk-empty">Upload photo A</span><span class="pk-has">Change</span></label><input id="fileA" type="file" accept="image/*"></div>
-          <figcaption><b>Photo A</b> (e.g. near focus)</figcaption>
-        </figure>
-        <figure>
-          <div class="frame drop" id="dropB" data-ph="Click or drop photo B here"><canvas id="cvB"></canvas>
-            <label class="pickbtn" for="fileB"><span class="pk-empty">Upload photo B</span><span class="pk-has">Change</span></label><input id="fileB" type="file" accept="image/*"></div>
-          <figcaption><b>Photo B</b> (e.g. far focus)</figcaption>
-        </figure>
         <div class="controls">
+          <div class="pickrow">
+            <div class="picker drop" id="dropA">
+              <canvas id="cvA" aria-label="Photo A preview"></canvas>
+              <div class="pk-text"><b>Photo A</b><small>e.g. near focus</small><label class="btn-s" for="fileA">Upload or drop</label></div>
+              <input id="fileA" type="file" accept="image/*">
+            </div>
+            <div class="picker drop" id="dropB">
+              <canvas id="cvB" aria-label="Photo B preview"></canvas>
+              <div class="pk-text"><b>Photo B</b><small>e.g. far focus</small><label class="btn-s" for="fileB">Upload or drop</label></div>
+              <input id="fileB" type="file" accept="image/*">
+            </div>
+          </div>
           <details class="samples-d">
           <summary>Try a sample pair instead</summary>
           <div class="samplebar">
