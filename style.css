@@ -205,3 +205,13 @@ tr.best td { background:color-mix(in srgb,var(--accent) 10%,var(--card)); }
 .tbl2.second { margin-top:36px; }
 .tbl2.second .image-container { margin:0; }
 .tbl2.second .image-container img { height:380px; width:auto; object-fit:contain; }
+/* wide hero: headline on two lines, text scales with the window so no gap is left beside the photos */
+@media (min-width:901px) {
+  .hero { padding:44px 0 52px; }
+  .herogrid { grid-template-columns:1fr 1.2fr; gap:clamp(32px,2.6vw,56px); }
+  .hero h1 { font-size:3.45vw; white-space:nowrap; }
+  .sub { font-size:clamp(1.1rem,1.35vw,1.7rem); max-width:none; }
+  .btn { font-size:clamp(1rem,1vw,1.25rem); }
+  .byline { font-size:clamp(.95rem,.95vw,1.2rem); }
+}
+@media (min-width:1961px) { .hero h1 { font-size:67px; } }

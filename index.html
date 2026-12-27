@@ -1,12 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-build="cb5a0c88">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDMNet: sharp-everywhere photos from two shots</title>
   <meta name="description" content="PDMNet fuses two photos focused at different depths into one image that is sharp everywhere. Try it in your browser. ICDSA 2024.">
   <script>document.documentElement.classList.add('js')</script>
-  <link rel="stylesheet" href="style.css?v=f7e00f23">
+  <script>
+    // GitHub Pages lets browsers keep an old copy for 10 minutes: if a newer build is live, load it (once per build).
+    (() => {
+      const mine = document.documentElement.dataset.build;
+      let busy = false;   // never reload once the visitor has started using the demo
+      const inUse = () => { busy = true; };
+      addEventListener('change', inUse, true); addEventListener('drop', inUse, true);
+      addEventListener('click', e => { if (e.target.closest && e.target.closest('.demo-results, .controls')) inUse(); }, true);
+      const check = async () => {
+        if (busy || document.hidden) return;
+        try {
+          const r = await fetch(location.href.split('#')[0], { cache: 'reload' });
+          const live = r.ok && (/data-build="(\w+)"/.exec(await r.text()) || [])[1];
+          if (!live || live === mine || busy || sessionStorage.getItem('build') === live) return;
+          sessionStorage.setItem('build', live);
+          location.reload();
+        } catch (e) { /* offline or storage blocked: keep this copy */ }
+      };
+      check(); document.addEventListener('visibilitychange', check);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=33b31374">
 </head>
 <body>
   <nav class="topnav" id="top">
@@ -52,12 +73,12 @@
         <figure>
           <div class="frame drop" id="dropA" data-ph="Click or drop photo A here"><canvas id="cvA"></canvas>
             <label class="pickbtn" for="fileA">Upload</label><input id="fileA" type="file" accept="image/*" aria-label="Upload photo A"></div>
-          <figcaption><b>Photo A</b> (near focus)</figcaption>
+          <figcaption><b>Photo A</b> <span class="sw r"></span>edge of the area taken from A</figcaption>
         </figure>
         <figure>
           <div class="frame drop" id="dropB" data-ph="Click or drop photo B here"><canvas id="cvB"></canvas>
             <label class="pickbtn" for="fileB">Upload</label><input id="fileB" type="file" accept="image/*" aria-label="Upload photo B"></div>
-          <figcaption><b>Photo B</b> (far focus)</figcaption>
+          <figcaption><b>Photo B</b> <span class="sw b"></span>edge of the area taken from B</figcaption>
         </figure>
         <figure>
           <div class="frame" data-ph="Fused result appears here"><canvas id="cvOut"></canvas></div>
@@ -79,7 +100,7 @@
           </details>
           <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><span id="status" role="status" aria-live="polite">Loading model…</span></div>
       </div>
-      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint.</small></p>
+      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint. The outlines skip very small specks; the weight map shows everything.</small></p>
       <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
     </div>
   </section>
@@ -271,6 +292,41 @@
     return (a*(1-fx) + b*fx) * (1-fy) + (c*(1-fx) + d*fx) * fy;
   }
 
+  // smooth "taken from A" plane for the outlines: light blur, then flip specks under 0.15% of the image
+  function cleanMask(wts) {
+    const n = NET * NET, blur = new Float32Array(n);
+    for (let y = 0; y < NET; y++) for (let x = 0; x < NET; x++) {
+      let s = 0, k = 0;
+      for (let v = Math.max(0, y-1); v <= Math.min(NET-1, y+1); v++) for (let u = Math.max(0, x-1); u <= Math.min(NET-1, x+1); u++) { s += wts[v*NET+u] + wts[n+v*NET+u]; k++; }
+      blur[y*NET+x] = s / k;
+    }
+    const seen = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (!seen[i]) {
+      const side = blur[i] > 0.5, part = [i]; seen[i] = 1;
+      for (let q = 0; q < part.length; q++) {
+        const j = part[q], x = j % NET;
+        for (const t of [x > 0 ? j-1 : -1, x < NET-1 ? j+1 : -1, j-NET, j+NET])
+          if (t >= 0 && t < n && !seen[t] && (blur[t] > 0.5) === side) { seen[t] = 1; part.push(t); }
+      }
+      if (part.length < n * 0.0015) for (const j of part) blur[j] = 1 - blur[j];
+    }
+    return blur;
+  }
+
+  // red line on photo A around what is taken from A, blue line on photo B around what is taken from B
+  function drawBounds(wts, A, B, W, H) {
+    const plane = cleanMask(wts), mask = new Uint8Array(W * H), t = Math.max(2, Math.round(Math.max(W, H) / 170)), ring = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) mask[y*W+x] = sample(plane, 0, x, y, W, H) > 0.5 ? 1 : 0;
+    for (let k = 0; k < 16; k++) ring.push([Math.round(t * Math.cos(k * Math.PI / 8)), Math.round(t * Math.sin(k * Math.PI / 8))]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const m = mask[y*W+x];
+      if (!ring.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && mask[v*W+u] !== m; })) continue;
+      const i = 4 * (y*W+x), d = m ? A.data : B.data, col = m ? [255, 45, 40] : [30, 110, 255];
+      d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2];
+    }
+    $('cvA').getContext('2d').putImageData(A, 0, 0); $('cvB').getContext('2d').putImageData(B, 0, 0);
+  }
+
   async function run() {
     runBtn.disabled = true; setStatus('Running the network…');
     await new Promise(r => setTimeout(r, 30));   // let the status paint
@@ -294,6 +350,7 @@
         md.data[i] = 255 * w0; md.data[i+1] = 255 * w1; md.data[i+2] = 255 * w2; md.data[i+3] = 255;
       }
       oc.putImageData(od, 0, 0); mc.putImageData(md, 0, 0);
+      drawBounds(wts, A, B, W, H);                 // after blending, so the lines never reach the result
       setStatus(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
     } catch (e) {
       console.error(e); setStatus('Something went wrong: ' + e.message, true);
