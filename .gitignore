@@ -1,15 +1,21 @@
 __pycache__/
 *.pyc
+.pytest_cache/
 .ipynb_checkpoints/
-# large / generated artefacts: keep out of git
-data/
-experiments/
-results/
-logs/
-temp/
+.venv/
+
+# images, training runs and results stay on your computer
+/data/
+/experiments/
+/results/
+/logs/
+/scratch/
+/notebooks/
+/temp/
 *.pth
-*.pkl
+*.pdf
 *.png
-events.out.tfevents.*
-scratch/
-octave-workspace
+
+# what the repo does ship
+!/assets/*.png
+!/checkpoints/segment_focus.pth

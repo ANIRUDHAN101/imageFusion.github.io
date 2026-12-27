@@ -1,166 +1,118 @@
-"""Train SegmentFocus.  Run from the repo root:
+"""Train SegmentFocus on simulated COCO pairs.
 
-    python -m scripts.train --feature-dim 32 32 32 --depth 4 --batch-size 4
-    python -m scripts.train --feature-dim 32 32 32 --depth 4 --resume 23   # continue from model_23.pth
+    python -m scripts.train                                                  # the published settings
+    python -m scripts.train --resume experiments/segment_focus/model_23.pth  # continue a run
+
+Writes model_<epoch>.pth, best.pth (lowest validation loss) and TensorBoard logs to experiments/<name>/.
 """
 import argparse
+from itertools import islice
 
-parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-parser.add_argument('--feature-dim', type=int, nargs='+', default=[32] * 6, help='channels per encoder/decoder level')
-parser.add_argument('--depth', type=int, default=4, help='conv blocks per level')
-parser.add_argument('--batch-size', type=int, default=4)
-parser.add_argument('--grad-acc', type=int, default=3, help='batches accumulated per optimizer step (effective batch = batch-size * grad-acc)')
-parser.add_argument('--data', choices=['coco', 'simulation'], default='coco', help='training data source')
-parser.add_argument('--name', default=None, help='experiment folder name (default: segment_focus_<dim>_<depth>_<levels>)')
-parser.add_argument('--epochs', type=int, default=300, help='last epoch number')
-parser.add_argument('--resume', type=int, default=0, help='epoch of a checkpoint to resume from (0 = from scratch)')
-args = parser.parse_args()
-#%%
-import gc
-import tensorflow as tf
-import numpy as np
-from PIL import Image
-import matplotlib.pyplot as plt
-import os
-import tensorflow as tf
-import numpy as np
-import albumentations as A
 import torch
-from src.dataset.train_val import create_split
-from src.dataset.coco_dataset import COCODataset
-from src.dataset.test import MFI_Dataset 
-from src.fusionModel.dataSimulation.algorithm.util.gaussianBlur import RandomGaussianBlur
-from config.data_pipeline_config import get_train_val_pipeline_config
-from utils.data import save_data_plots
-from config.data_pipeline_config import get_test_pipeline_config
-import torch._dynamo
-torch._dynamo.config.suppress_errors = True
-from src.fusionModel.nn.segment import SegmentFocus
-from utils.train import convert_grayscale_mask_to_multiclass, mask_to_multiclass, check_and_replace_nan
-from src.loss.train_loss import GALoss
-from src.loss.losses import FFTLoss, EdgeLoss, MSELoss
-from torch import optim
-from torchvision.utils import make_grid
 from torch.utils.data import DataLoader
-from scripts.train_step import train_step
-from scripts.val_step import val_step
 from torch.utils.tensorboard import SummaryWriter
-from src.dataset.get_dataset import train, val, test
-from config.paths import EXP_ROOT
-import pathlib
 
-IMAGE_SIZE = 128
-MULTIPLE_BLUR_CHOICES = 5
+from fusion import paths
+from fusion.data import CocoPairs, denormalize
+from fusion.losses import FusionLoss
+from fusion.model import SegmentFocus, clean_state_dict
 
-FEATURE_DIM = args.feature_dim
-DEPTH = args.depth
-exp_name = args.name or f'segment_focus_{FEATURE_DIM[0]}_{DEPTH}_{len(FEATURE_DIM)}'  # e.g. segment_focus_32_4_6
-RESUME_FROM = args.resume
-OUT_DIR = str(EXP_ROOT)
-torch.set_float32_matmul_precision('medium')
-torch.backends.cudnn.benchmark = True
 
-pathlib.Path(f'{OUT_DIR}/{exp_name}/checkpoints').mkdir(parents=True, exist_ok=True)
-pathlib.Path(f'{OUT_DIR}/{exp_name}/logs').mkdir(parents=True, exist_ok=True)
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--name", default="segment_focus", help="folder name under experiments/")
+    parser.add_argument("--feature-dim", type=int, nargs="+", default=[32, 32, 32], help="channels per level")
+    parser.add_argument("--depth", type=int, default=4, help="conv blocks per level")
+    parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--steps", type=int, default=150, help="batches per epoch")
+    parser.add_argument("--batch-size", type=int, default=2, help="2 needs about 9 GB of GPU memory at size 512")
+    parser.add_argument("--grad-acc", type=int, default=6, help="batches per optimizer step")
+    parser.add_argument("--size", type=int, default=512, help="training image size")
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--resume", help="checkpoint to continue from")
+    return parser.parse_args()
 
-CHECKPOINT_PATH = f'{OUT_DIR}/{exp_name}/checkpoints'
-LOG_PATH = f'{OUT_DIR}/{exp_name}/logs'
 
-train_data_iter = train(data=args.data, batch_ize=args.batch_size)
-val_data_iter = val(batch_size=1)
-# test_data_iter = test(dataset='RealMFF', batch_size=20)
+def predict(model, batch, device):
+    batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
+    fused, weights = model(batch["source_1"], batch["source_2"], batch["target"], batch["mask"])
+    return fused, weights, batch
 
-# model
-start_step = RESUME_FROM
-device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-model = SegmentFocus(FEATURE_DIM, DEPTH)
-model = model.to(device)
-opt_model = model
-opt_model = torch.compile(model)
-if start_step > 0:
-    ckpt = torch.load(f'{CHECKPOINT_PATH}/model_{start_step}.pth')
-    opt_model.load_state_dict(ckpt['model_state_dict'])
-# dummpy_out = model(torch.randn((1,3,12
-# Pytorch hooks for model debuging
-# activation = {}
-# def getActivation(name):
-#     def hook(model, input, output):
-#         activation[name] = output
-#     return hook
 
-# encoder_hooks = []
-# decoder_hooks = []
-# encoder_hooks.append(opt_model.initial_feature_extractor(getActivation('initial_feature_extractor')))
-# encoder_hooks.append(opt_model.encoder_blocks[0](getActivation('encoder1')))
-# encoder_hooks.append(opt_model.encoder_blocks[1](getActivation('encoder2')))
-# encoder_hooks.append(opt_model.encoder_blocks[2](getActivation('encoder3')))
-# encoder_hooks.append(opt_model.encoder_blocks[3](getActivation('encoder4')))
-# encoder_hooks.append(opt_model.encoder_blocks[4](getActivation('encoder5')))
-# decoder_hooks.append(opt_model.decoder_blocks[0](getActivation('decoder1')))
-# decoder_hooks.append(opt_model.decoder_blocks[1](getActivation('decoder2')))
-# decoder_hooks.append(opt_model.decoder_blocks[2](getActivation('decoder3')))
-# decoder_hooks.append(opt_model.decoder_blocks[3](getActivation('decoder4')))
-
-# decoder_hooks.append(opt_model.output_conv_final(getActivation('output_conv_final')))
-# decoder_hooks.append(opt_model.guided_filter(getActivation('guided_filter')))
-
-# Training
-
-train_steps = 150
-grad_acc = 24
-
-val_steps = 5
-diffusion_mask_w = 0.5
-
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-weight_decay = 0.0001
-optimizer = optim.Adam(opt_model.parameters(), lr=0.0001, weight_decay=weight_decay)
-
-criterion1 = MSELoss().to(device)
-criterion2 = FFTLoss().to(device)
-criterion3 = EdgeLoss(channels=3).to(device)
-grad_acc = args.grad_acc
-
-opt_model.train()
-writer = SummaryWriter(LOG_PATH)
-#%%
-if start_step > 0:
-    optimizer.load_state_dict(ckpt['optimizer_state_dict'])
-
-for epoch in range(start_step+1, args.epochs + 1):
-    train_loss_sum = 0
-    n_train_batches = 0
-    val_loss = 0
-    opt_model.train()
-    for i, data in enumerate(train_data_iter):
-        model, optimizer, batch_loss = train_step(data, opt_model, [criterion1, criterion2, criterion3], None, optimizer, grad_acc, start_step, writer, device)
-        train_loss_sum += batch_loss
-        n_train_batches += 1
-
-        if (i + 1) % grad_acc == 0:  # step once every `grad_acc` batches
-            # print(f"Epoch {epoch+1}, Batch {i+1}, Loss: {loss.item()}")
+def train_epoch(model, loader, criterion, optimizer, args, device):
+    model.train()
+    optimizer.zero_grad()
+    total = n = 0
+    for batch in islice(loader, args.steps):
+        fused, _, batch = predict(model, batch, device)
+        loss = criterion(fused, batch["target"])
+        (loss / args.grad_acc).backward()
+        total, n = total + loss.item(), n + 1
+        if n % args.grad_acc == 0:
             optimizer.step()
             optimizer.zero_grad()
+    return total / n
 
-        if n_train_batches >= train_steps: break
 
-    val_loss = val_step(val_data_iter, opt_model, [criterion1, criterion2, criterion3], None, val_steps, epoch, writer, device)
+@torch.no_grad()
+def validate(model, loader, criterion, device):
+    model.eval()
+    total = 0
+    for batch in loader:
+        fused, weights, batch = predict(model, batch, device)
+        total += criterion(fused, batch["target"]).item()
+    preview = [denormalize(fused[0]), denormalize(batch["target"][0]), weights[0], batch["mask"][0]]
+    return total / len(loader), torch.stack(preview)
 
-    train_loss = train_loss_sum / max(n_train_batches, 1)  # mean per-batch loss (val_step already returns a mean)
 
-    writer.add_scalar('Loss/train', train_loss, epoch)
-    writer.add_scalar('Loss/val', val_loss, epoch)
-    
-    print(f"Epoch {epoch}, Train Loss: {train_loss}, Val Loss: {val_loss}")
+def main():
+    args = parse_args()
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    torch.backends.cudnn.benchmark = True
+    out = paths.EXPERIMENTS / args.name
+    out.mkdir(parents=True, exist_ok=True)
 
-    torch.save(
-        {
-            'epoch': epoch,
-            'model_state_dict': opt_model.state_dict(),
-            'optimizer_state_dict': optimizer.state_dict(),
-            'loss': val_loss,
-        },CHECKPOINT_PATH+f'/model_{epoch}.pth'
-    )
+    train_set = CocoPairs(paths.COCO_IMAGES, paths.COCO_MASKS, "train", args.size)
+    val_set = CocoPairs(paths.COCO_IMAGES, paths.COCO_MASKS, "val", args.size)
+    options = dict(num_workers=args.workers, pin_memory=True, persistent_workers=args.workers > 0)
+    train_loader = DataLoader(train_set, args.batch_size, shuffle=True, drop_last=True, **options)
+    val_loader = DataLoader(val_set, args.batch_size, **options)
 
-writer.close()
-# %%
+    model = SegmentFocus(args.feature_dim, args.depth).to(device)
+    criterion = FusionLoss().to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-4)
+    epoch, best = 0, float("inf")
+    if args.resume:
+        ckpt = torch.load(args.resume, map_location=device, weights_only=True)
+        model.load_state_dict(clean_state_dict(ckpt["model_state_dict"]))
+        optimizer.load_state_dict(ckpt["optimizer_state_dict"])
+        epoch, best = ckpt["epoch"], ckpt["best"]
+    compiled = torch.compile(model)  # shares its weights with `model`
+
+    with SummaryWriter(str(out / "logs")) as writer:
+        for epoch in range(epoch + 1, args.epochs + 1):
+            train_loss = train_epoch(compiled, train_loader, criterion, optimizer, args, device)
+            val_loss, preview = validate(compiled, val_loader, criterion, device)
+            print(f"epoch {epoch}: train loss {train_loss:.4f}, val loss {val_loss:.4f}", flush=True)
+            writer.add_scalar("loss/train", train_loss, epoch)
+            writer.add_scalar("loss/val", val_loss, epoch)
+            writer.add_images("fused, target, weights, mask", preview, epoch)
+
+            improved = val_loss < best
+            best = min(best, val_loss)
+            ckpt = {
+                "epoch": epoch,
+                "config": {"feature_dim": args.feature_dim, "depth": args.depth},
+                "model_state_dict": model.state_dict(),
+                "optimizer_state_dict": optimizer.state_dict(),
+                "loss": val_loss,
+                "best": best,
+            }
+            torch.save(ckpt, out / f"model_{epoch}.pth")
+            if improved:
+                torch.save(ckpt, out / "best.pth")
+
+
+if __name__ == "__main__":
+    main()

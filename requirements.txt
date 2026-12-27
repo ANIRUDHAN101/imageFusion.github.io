@@ -1,14 +1,14 @@
 torch==2.2.1
 torchvision==0.17.1
-pytorch_wavelets
-albumentations==1.4.21
+numpy<2
+scipy
 opencv-python-headless==4.9.0.80
-tensorflow-cpu==2.16.1   # only used for the TFRecord train/val pipeline
-tensorboard==2.16.2
+albumentations==1.4.21
 scikit-image
-numpy
+pycocotools
+tensorboard
 pytest
 
-# only needed for scripts/export_onnx.py (demo export)
-onnx
-onnxruntime
+# only for scripts/export_onnx.py
+# onnx
+# onnxruntime
