@@ -61,8 +61,8 @@
   <div class="card results" id="results" hidden>
     <figure><canvas id="cvA"></canvas><figcaption>Photo A</figcaption></figure>
     <figure><canvas id="cvB"></canvas><figcaption>Photo B</figcaption></figure>
-    <figure class="big"><canvas id="cvOut"></canvas><figcaption>Fused result</figcaption></figure>
-    <figure class="big"><canvas id="cvMap"></canvas><figcaption>Weight map: red = take from A, green = boundary term (A), blue = take from B</figcaption></figure>
+    <figure class="big" hidden><canvas id="cvOut"></canvas><figcaption>Fused result</figcaption></figure>
+    <figure class="big" hidden><canvas id="cvMap"></canvas><figcaption>Weight map: red = take from A, green = boundary term (A), blue = take from B</figcaption></figure>
   </div>
 
   <p><small>Code, training details and the exact model: <a href="https://github.com/ANIRUDHAN101/imageFusion.github.io">github.com/ANIRUDHAN101/imageFusion.github.io</a>. Photos are resized to 256×256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint.</small></p>
@@ -149,6 +149,7 @@
       }
       oc.putImageData(od, 0, 0); mc.putImageData(md, 0, 0);
       $('results').hidden = false;
+      document.querySelectorAll('#results figure.big').forEach(f => f.hidden = false);
       setStatus(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
     } catch (e) {
       console.error(e); setStatus('Something went wrong: ' + e.message, true);
@@ -156,8 +157,14 @@
     refresh();
   }
 
+  function preview(which) {          // show the chosen photo straight away
+    const im = imgs[which], k = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight));
+    drawTo($('cv' + which), im, Math.max(1, Math.round(im.naturalWidth * k)), Math.max(1, Math.round(im.naturalHeight * k)));
+    $('results').hidden = false;
+  }
+
   async function setImage(which, loader) {
-    try { imgs[which] = await loader(); setStatus(`Photo ${which} loaded.`); }
+    try { imgs[which] = await loader(); preview(which); setStatus(`Photo ${which} loaded.`); }
     catch (e) { imgs[which] = null; setStatus(e.message, true); }
     refresh();
   }
