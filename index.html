@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="6a365849">
+<html lang="en" data-build="64e0344e">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,7 +27,7 @@
       check(); document.addEventListener('visibilitychange', check);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=b74c767e">
+  <link rel="stylesheet" href="style.css?v=58e5b31c">
 </head>
 <body>
   <nav class="topnav" id="top">
@@ -73,12 +73,12 @@
         <figure>
           <div class="frame drop" id="dropA" data-ph="Click or drop photo A here"><canvas id="cvA"></canvas>
             <label class="pickbtn" for="fileA">Upload</label><input id="fileA" type="file" accept="image/*" aria-label="Upload photo A"></div>
-          <figcaption><b>Photo A</b> <span class="sw r"></span>shaded: taken from A</figcaption>
+          <figcaption><b>Photo A</b> <span class="shadekey"><span class="sw r"></span>shaded: taken from A</span></figcaption>
         </figure>
         <figure>
           <div class="frame drop" id="dropB" data-ph="Click or drop photo B here"><canvas id="cvB"></canvas>
             <label class="pickbtn" for="fileB">Upload</label><input id="fileB" type="file" accept="image/*" aria-label="Upload photo B"></div>
-          <figcaption><b>Photo B</b> <span class="sw b"></span>shaded: taken from B</figcaption>
+          <figcaption><b>Photo B</b> <span class="shadekey"><span class="sw b"></span>shaded: taken from B</span></figcaption>
         </figure>
         <figure>
           <div class="frame" data-ph="Fused result appears here"><canvas id="cvOut"></canvas></div>
@@ -98,7 +98,8 @@
             <button type="button" class="sample" data-sample="11"><img src="demo/samples/pair11_A.jpg" alt=""><img src="demo/samples/pair11_B.jpg" alt=""><span>Sample 3</span></button>
           </div>
           </details>
-          <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><span id="status" role="status" aria-live="polite">Loading model…</span></div>
+          <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><span id="status" role="status" aria-live="polite">Loading model…</span>
+            <label class="switch"><input type="checkbox" id="shade" checked><span class="track" aria-hidden="true"></span>Red / blue shading</label></div>
       </div>
       <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint. The red and blue shading skips very small specks; the weight map shows everything.</small></p>
       <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
@@ -314,7 +315,15 @@
   }
 
   // red shade and outline on photo A over what is taken from A, blue on photo B over what is taken from B
+  let views = null;                  // photos A and B of the last run, plain and shaded, for the on/off switch
+  function showShade() {
+    const on = $('shade').checked; $('results').classList.toggle('noshade', !on);
+    if (views) ['A', 'B'].forEach(k => $('cv' + k).getContext('2d').putImageData(views[on ? 'shaded' : 'plain'][k], 0, 0));
+  }
+  $('shade').addEventListener('change', showShade);
+
   function drawBounds(wts, A, B, W, H) {
+    const copy = d => new ImageData(new Uint8ClampedArray(d.data), W, H), plain = { A: copy(A), B: copy(B) };
     const plane = cleanMask(wts), mask = new Uint8Array(W * H), t = Math.max(2, Math.round(Math.max(W, H) / 170)), ring = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) mask[y*W+x] = sample(plane, 0, x, y, W, H) > 0.5 ? 1 : 0;
     for (let k = 0; k < 16; k++) ring.push([Math.round(t * Math.cos(k * Math.PI / 8)), Math.round(t * Math.sin(k * Math.PI / 8))]);
@@ -325,7 +334,7 @@
       const k = edge ? 1 : 0.32;
       for (let c = 0; c < 3; c++) d[i+c] = d[i+c] * (1 - k) + col[c] * k;
     }
-    $('cvA').getContext('2d').putImageData(A, 0, 0); $('cvB').getContext('2d').putImageData(B, 0, 0);
+    views = { plain, shaded: { A, B } }; showShade();
   }
 
   async function run() {
@@ -365,6 +374,7 @@
   }
 
   function resetOutputs() {
+    if (views) { views = null; ['A', 'B'].forEach(k => { if (imgs[k]) preview(k); }); }   // old shading no longer applies
     ['cvOut', 'cvMap'].forEach(id => { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.parentElement.classList.remove('has'); });
   }
   async function setImage(which, loader) {

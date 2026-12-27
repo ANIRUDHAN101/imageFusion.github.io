@@ -234,3 +234,12 @@ tr.best td { background:color-mix(in srgb,var(--accent) 10%,var(--card)); }
 .zstage > img { background:#fff; }
 .zstage > *:active { cursor:grabbing; }
 .tbl2 .image-container .zoomable { width:fit-content; max-width:100%; margin:0 auto; }
+/* shading switch */
+.runbar .switch { margin-left:auto; display:inline-flex; align-items:center; gap:10px; cursor:pointer; font-weight:600; }
+.switch input { position:absolute; opacity:0; width:1px; height:1px; }
+.switch .track { position:relative; width:44px; height:24px; border-radius:999px; background:var(--muted); transition:background .15s; }
+.switch .track::after { content:""; position:absolute; left:3px; top:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .15s; }
+.switch input:checked + .track { background:var(--accent); }
+.switch input:checked + .track::after { transform:translateX(20px); }
+.switch input:focus-visible + .track { outline:3px solid var(--accent); outline-offset:3px; }
+.noshade .shadekey { display:none; }
