@@ -65,8 +65,9 @@
       <div class="demo-results" id="results">
         <figure><div class="frame" data-ph="Photo A appears here"><canvas id="cvA"></canvas></div><figcaption>Photo A</figcaption></figure>
         <figure><div class="frame" data-ph="Photo B appears here"><canvas id="cvB"></canvas></div><figcaption>Photo B</figcaption></figure>
-        <figure><div class="frame" data-ph="Fused result appears here"><canvas id="cvOut"></canvas></div><figcaption>Fused result</figcaption></figure>
-        <figure><div class="frame" data-ph="Weight map appears here"><canvas id="cvMap"></canvas></div><figcaption>Weight map: red = take from A, green = boundary term (A), blue = take from B</figcaption></figure>
+        <figure class="big"><div class="frame" data-ph="Fused result appears here"><canvas id="cvOut"></canvas></div><figcaption><b>Fused result</b></figcaption></figure>
+        <figure><div class="frame" data-ph="Weight map appears here"><canvas id="cvMap"></canvas></div><figcaption>Weight map</figcaption></figure>
+        <div class="legend"><h4>Reading the weight map</h4><p><span class="sw r"></span><b>Red</b>: take the pixel from photo A.</p><p><span class="sw g"></span><b>Green</b>: boundary term, also taken from photo A.</p><p><span class="sw b"></span><b>Blue</b>: take the pixel from photo B.</p><p class="note">The network outputs these three weights for every pixel and they sum to 1. The fused image blends the photos with them.</p></div>
       </div>
       <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint.</small></p>
       <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>

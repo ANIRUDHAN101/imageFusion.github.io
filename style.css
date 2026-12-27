@@ -164,3 +164,12 @@ tr.best td { background:color-mix(in srgb,var(--accent) 10%,var(--card)); }
 .demo-results figcaption { font-size:.9rem; color:var(--muted); margin-top:6px; text-align:center; }
 @media (max-width:900px) { .cols2 { columns:1; } .stages, .figs2, .tbl2 { grid-template-columns:1fr; } }
 @media (max-width:640px) { .demo-results { grid-template-columns:1fr; } }
+
+/* bigger demo frames */
+.demo-results .big { grid-column:1 / -1; }
+.demo-results .big .frame { aspect-ratio:16/9; }
+.legend { align-self:center; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 24px; }
+.legend h4 { margin:0 0 10px; font-size:1.05rem; }
+.legend p { margin:6px 0; }
+.sw { display:inline-block; width:14px; height:14px; border-radius:4px; margin-right:8px; vertical-align:-2px; }
+.sw.r { background:#ff3b30; } .sw.g { background:#34c759; } .sw.b { background:#3b82f6; }
