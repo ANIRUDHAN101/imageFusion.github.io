@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-build="d63eea2d">
+<html lang="en" data-build="5dec29bd">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDMNet: sharp-everywhere photos from two shots</title>
-  <meta name="description" content="PDMNet fuses two photos focused at different depths into one image that is sharp everywhere. Try it in your browser. ICDSA 2024.">
+  <title>PDMNet: picking the sharp regions from multiple images and fusing them into one</title>
+  <meta name="description" content="PDMNet picks the sharp regions from images focused at different depths and fuses them into one image that is sharp everywhere. Try it in your browser with two or more photos. ICDSA 2024.">
   <script>document.documentElement.classList.add('js')</script>
   <script>
     // GitHub Pages lets browsers keep an old copy for 10 minutes: if a newer build is live, load it (once per build).
@@ -27,7 +27,7 @@
       check(); document.addEventListener('visibilitychange', check);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=b9764631">
+  <link rel="stylesheet" href="style.css?v=6565e69b">
 </head>
 <body>
   <nav class="topnav" id="top">
@@ -44,8 +44,8 @@
     <div class="wrap herogrid">
       <div class="herotext">
         <p class="pill">ICDSA 2024 &middot; Springer LNNS 1266</p>
-        <h1>Sharp everywhere.<br><span class="grad">From just two photos.</span></h1>
-        <p class="sub">Focus on the near subject and the far one blurs, and the other way round. PDMNet looks at both shots and builds one image where everything is sharp. It even runs in your browser.</p>
+        <h1>Pick the sharp regions.<br><span class="grad">Fuse them into one.</span></h1>
+        <p class="sub">A camera can focus at only one depth, so part of every photo is blurred. PDMNet finds the sharp regions across images focused at different depths and fuses them into one image that is sharp everywhere. Try it in your browser with two or more photos.</p>
         <p class="ctas">
           <a class="btn solid" href="#demo">Try it now</a>
           <a class="btn ghost" href="https://link.springer.com/chapter/10.1007/978-981-96-2647-2_15" target="_blank" rel="noopener">Read the paper</a>
@@ -53,58 +53,71 @@
         </p>
         <p class="byline">K. S. Anirudhan &middot; P. N. Kumar &middot; K. Raghesh Krishnan<br><span>Amrita School of Computing, Amrita Vishwa Vidyapeetham</span></p>
       </div>
-      <div class="herovis">
-        <div class="flow3">
-          <div class="inputs">
-            <figure class="shot"><img src="demo/samples/pair7_A.jpg" alt="Photo A: flower in focus, background blurred"><figcaption>Photo A<span>flower in focus</span></figcaption></figure>
-            <figure class="shot"><img src="demo/samples/pair7_B.jpg" alt="Photo B: background in focus, flower blurred"><figcaption>Photo B<span>background in focus</span></figcaption></figure>
+      <div class="herovis" id="show">
+        <div class="scenes">
+          <div class="flow3 scene n2 on" style="--n:2">
+            <div class="inputs">
+              <figure class="shot" style="--i:0"><img src="demo/samples/pair7_A.jpg" alt="Photography, photo A: flower in focus"><figcaption>Photo A<span>flower in focus</span></figcaption></figure>
+              <figure class="shot" style="--i:1"><img src="demo/samples/pair7_B.jpg" alt="Photography, photo B: background in focus"><figcaption>Photo B<span>background in focus</span></figcaption></figure>
+            </div>
+            <div class="arrowc" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <figure class="shot big"><img src="demo/samples/pair7_F.jpg" alt="Photography, fused result"><figcaption class="good">Fused result<span>2 images, everything in focus</span></figcaption></figure>
           </div>
-          <div class="arrowc" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-          <figure class="shot big"><img src="demo/samples/pair7_F.jpg" alt="PDMNet result: flower and background both in focus"><figcaption class="good">PDMNet result<span>everything in focus</span></figcaption></figure>
+          <div class="flow3 scene n3" style="--n:3">
+            <div class="inputs">
+              <figure class="shot" style="--i:0"><img src="demo/samples/chip3_A.jpg" alt="Circuit board, photo A: pins in focus"><figcaption>Photo A<span>pins in focus</span></figcaption></figure>
+              <figure class="shot" style="--i:1"><img src="demo/samples/chip3_B.jpg" alt="Circuit board, photo B: body in focus"><figcaption>Photo B<span>body in focus</span></figcaption></figure>
+              <figure class="shot" style="--i:2"><img src="demo/samples/chip3_C.jpg" alt="Circuit board, photo C: contacts in focus"><figcaption>Photo C<span>contacts in focus</span></figcaption></figure>
+            </div>
+            <div class="arrowc" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <figure class="shot big"><img src="demo/samples/chip3_out.jpg" alt="Circuit board, fused result"><figcaption class="good">Fused result<span>3 images, everything in focus</span></figcaption></figure>
+          </div>
+          <div class="flow3 scene n4" style="--n:4">
+            <div class="inputs">
+              <figure class="shot" style="--i:0"><img src="demo/samples/tissue4_A.jpg" alt="Microscopy, photo A: depth 1"><figcaption>Photo A<span>depth 1</span></figcaption></figure>
+              <figure class="shot" style="--i:1"><img src="demo/samples/tissue4_B.jpg" alt="Microscopy, photo B: depth 2"><figcaption>Photo B<span>depth 2</span></figcaption></figure>
+              <figure class="shot" style="--i:2"><img src="demo/samples/tissue4_C.jpg" alt="Microscopy, photo C: depth 3"><figcaption>Photo C<span>depth 3</span></figcaption></figure>
+              <figure class="shot" style="--i:3"><img src="demo/samples/tissue4_D.jpg" alt="Microscopy, photo D: depth 4"><figcaption>Photo D<span>depth 4</span></figcaption></figure>
+            </div>
+            <div class="arrowc" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 20h26M22 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <figure class="shot big"><img src="demo/samples/tissue4_out.jpg" alt="Microscopy, fused result"><figcaption class="good">Fused result<span>4 images with simulated focus depths</span></figcaption></figure>
+          </div>
         </div>
+        <div class="scenenav"><button type="button" class="on" aria-pressed="true">Photography</button><button type="button" aria-pressed="false">Circuit board</button><button type="button" aria-pressed="false">Microscopy</button><button type="button" class="pp" aria-label="Pause animation">&#10074;&#10074;</button></div>
       </div>
     </div>
   </header>
 
   <section class="sec" id="demo">
     <div class="wrap">
-      <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Upload two shots of the same scene focused at different depths, or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
+      <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Upload two or more shots of the same scene focused at different depths (up to 8), or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
       <div class="demo-results" id="results">
-        <figure>
-          <div class="frame drop" id="dropA" data-ph="Click or drop photo A here"><canvas id="cvA"></canvas>
-            <label class="pickbtn" for="fileA">Upload</label><input id="fileA" type="file" accept="image/*" aria-label="Upload photo A"></div>
-          <figcaption><b>Photo A</b> <span class="shadekey"><span class="sw r"></span>shaded: taken from A</span></figcaption>
-        </figure>
-        <figure>
-          <div class="frame drop" id="dropB" data-ph="Click or drop photo B here"><canvas id="cvB"></canvas>
-            <label class="pickbtn" for="fileB">Upload</label><input id="fileB" type="file" accept="image/*" aria-label="Upload photo B"></div>
-          <figcaption><b>Photo B</b> <span class="shadekey"><span class="sw b"></span>shaded: taken from B</span></figcaption>
-        </figure>
+        <div class="ins" id="ins"><button type="button" class="addtile" id="addTile" hidden>+ Add photo</button></div>
         <figure>
           <div class="frame" data-ph="Fused result appears here"><canvas id="cvOut"></canvas></div>
           <figcaption><b>Fused result</b></figcaption>
         </figure>
         <figure>
           <div class="frame" data-ph="Weight map appears here"><canvas id="cvMap"></canvas></div>
-          <figcaption><b>Weight map</b> <span class="sw r"></span>A <span class="sw g"></span>A (boundary) <span class="sw b"></span>B</figcaption>
+          <figcaption><b>Weight map</b> <span id="mapkey"></span></figcaption>
         </figure>
       </div>
       <div class="controls">
           <details class="samples-d">
-          <summary>Try a sample pair instead</summary>
+          <summary>Try a sample instead</summary>
           <div class="samplebar">
             <button type="button" class="sample" data-sample="3"><img src="demo/samples/pair3_A.jpg" alt=""><img src="demo/samples/pair3_B.jpg" alt=""><span>Sunflowers</span></button>
             <button type="button" class="sample" data-sample="7"><img src="demo/samples/pair7_A.jpg" alt=""><img src="demo/samples/pair7_B.jpg" alt=""><span>Blossom</span></button>
             <button type="button" class="sample" data-sample="11"><img src="demo/samples/pair11_A.jpg" alt=""><img src="demo/samples/pair11_B.jpg" alt=""><span>Poinsettia</span></button>
-            <button type="button" class="sample" data-sample="chip"><img src="demo/samples/pairchip_A.jpg" alt="" loading="lazy"><img src="demo/samples/pairchip_B.jpg" alt="" loading="lazy"><span>Circuit board</span></button>
-            <button type="button" class="sample" data-sample="tissue"><img src="demo/samples/pairtissue_A.jpg" alt="" loading="lazy"><img src="demo/samples/pairtissue_B.jpg" alt="" loading="lazy"><span>Microscopy</span></button>
+            <button type="button" class="sample s3" data-sample="chip"><img src="demo/samples/chip3_A.jpg" alt=""><img src="demo/samples/chip3_B.jpg" alt=""><img src="demo/samples/chip3_C.jpg" alt=""><span>Circuit board (3 images)</span></button>
+            <button type="button" class="sample s4" data-sample="tissue"><img src="demo/samples/tissue4_A.jpg" alt=""><img src="demo/samples/tissue4_B.jpg" alt=""><img src="demo/samples/tissue4_C.jpg" alt=""><img src="demo/samples/tissue4_D.jpg" alt=""><span>Microscopy (4 images)</span></button>
           </div>
           </details>
-          <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><span id="status" role="status" aria-live="polite">Loading model…</span>
-            <label class="switch"><input type="checkbox" id="shade" checked><span class="track" aria-hidden="true"></span>Red / blue shading</label></div>
+          <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><label class="addbtn" id="addBtn">+ Add photos<input type="file" id="addFiles" accept="image/*" multiple></label><span id="status" role="status" aria-live="polite">Loading model…</span>
+            <label class="switch"><input type="checkbox" id="shade" checked><span class="track" aria-hidden="true"></span>Colour shading</label></div>
       </div>
-      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint. The red and blue shading skips very small specks; the weight map shows everything.</small></p>
-      <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the two photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
+      <p class="note"><small>Photos are resized to 256&times;256 for the network and the result is blended at the full size of photo A (max 1024 px). All photos should show the same scene from the same viewpoint. With three or more, they are fused one after another. The colour shading skips very small specks; the weight map shows everything.</small></p>
+      <p class="note"><b>About this demo.</b> It runs a related code release (<a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>), not the exact paper model: it blends the photos with learned weight maps, was trained on synthetic data built from COCO images, and has no iterative thresholding stage. Its results differ from the paper's tables below.</p>
     </div>
   </section>
 
@@ -114,22 +127,25 @@
       <div class="domgrid">
         <article class="dom">
           <h3>Circuit board inspection</h3>
-          <div class="domrow">
-            <figure class=""><img src="demo/samples/pairchip_A.jpg" alt="Circuit board inspection, photo A: pins in focus" loading="lazy"><figcaption>pins in focus</figcaption></figure>
-            <figure class=""><img src="demo/samples/pairchip_B.jpg" alt="Circuit board inspection, photo B: contacts in focus" loading="lazy"><figcaption>contacts in focus</figcaption></figure>
-            <figure class="fused"><img src="demo/samples/pairchip_F.jpg" alt="Circuit board inspection, fused result" loading="lazy"><figcaption>Fused result</figcaption></figure>
+          <div class="domrow" style="--n:3">
+            <figure><img src="demo/samples/chip3_A.jpg" alt="Circuit board inspection, photo A: pins in focus" loading="lazy"><figcaption>pins in focus</figcaption></figure>
+            <figure><img src="demo/samples/chip3_B.jpg" alt="Circuit board inspection, photo B: body in focus" loading="lazy"><figcaption>body in focus</figcaption></figure>
+            <figure><img src="demo/samples/chip3_C.jpg" alt="Circuit board inspection, photo C: contacts in focus" loading="lazy"><figcaption>contacts in focus</figcaption></figure>
+            <figure class="fused"><img src="demo/samples/chip3_out.jpg" alt="Circuit board inspection, fused result" loading="lazy"><figcaption>Fused result</figcaption></figure>
           </div>
-          <p>A real close-up focus series of a surface-mounted connector. One shot has the metal pins in focus, the other the gold contacts. The second shot was aligned to the first before fusing. Images: Zhuhai Boming Vision Technology, from the <a href="https://github.com/Keep-Passion/GACN" target="_blank" rel="noopener">GACN</a> dataset.</p>
+          <p>Three shots from a real close-up focus series of a surface-mounted connector, aligned to each other before fusing. Images: Zhuhai Boming Vision Technology, from the <a href="https://github.com/Keep-Passion/GACN" target="_blank" rel="noopener">GACN</a> dataset.</p>
           <button type="button" class="dombtn" data-sample="chip">Run it in the demo</button>
         </article>
         <article class="dom">
           <h3>Tissue microscopy</h3>
-          <div class="domrow">
-            <figure class=""><img src="demo/samples/pairtissue_A.jpg" alt="Tissue microscopy, photo A: left side in focus" loading="lazy"><figcaption>left side in focus</figcaption></figure>
-            <figure class=""><img src="demo/samples/pairtissue_B.jpg" alt="Tissue microscopy, photo B: right side in focus" loading="lazy"><figcaption>right side in focus</figcaption></figure>
-            <figure class="fused"><img src="demo/samples/pairtissue_F.jpg" alt="Tissue microscopy, fused result" loading="lazy"><figcaption>Fused result</figcaption></figure>
+          <div class="domrow" style="--n:4">
+            <figure><img src="demo/samples/tissue4_A.jpg" alt="Tissue microscopy, photo A: depth 1" loading="lazy"><figcaption>depth 1</figcaption></figure>
+            <figure><img src="demo/samples/tissue4_B.jpg" alt="Tissue microscopy, photo B: depth 2" loading="lazy"><figcaption>depth 2</figcaption></figure>
+            <figure><img src="demo/samples/tissue4_C.jpg" alt="Tissue microscopy, photo C: depth 3" loading="lazy"><figcaption>depth 3</figcaption></figure>
+            <figure><img src="demo/samples/tissue4_D.jpg" alt="Tissue microscopy, photo D: depth 4" loading="lazy"><figcaption>depth 4</figcaption></figure>
+            <figure class="fused"><img src="demo/samples/tissue4_out.jpg" alt="Tissue microscopy, fused result" loading="lazy"><figcaption>Fused result</figcaption></figure>
           </div>
-          <p>A real microscope image of stained colon tissue with <b>simulated defocus</b>: we blurred it as if the slide were tilted, so each shot is sharp on one side only. Image: Center for Microscopy and Molecular Imaging, from <a href="https://scikit-image.org/" target="_blank" rel="noopener">scikit-image</a>.</p>
+          <p>A real microscope image of stained colon tissue with <b>simulated defocus</b>: we blurred it as if the slide were tilted, giving four shots that are each sharp in a different band. Image: Center for Microscopy and Molecular Imaging, from <a href="https://scikit-image.org/" target="_blank" rel="noopener">scikit-image</a>.</p>
           <button type="button" class="dombtn" data-sample="tissue">Run it in the demo</button>
         </article>
       </div>
@@ -268,23 +284,27 @@
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
 <script>
 (() => {
-  const NET = 256, MAXOUT = 1024;
-  const $ = id => document.getElementById(id);
-  const statusEl = $('status'), runBtn = $('run');
-  let session = null;
-  const imgs = { A: null, B: null };
+  const NET = 256, N = NET * NET, MAXOUT = 1024, MAXN = 8;
+  const $ = id => document.getElementById(id), name = k => String.fromCharCode(65 + k);
+  const PAL = [[255, 45, 40], [30, 110, 255], [52, 199, 89], [255, 204, 0], [200, 70, 220], [30, 200, 215], [255, 140, 0], [150, 110, 255]];
+  const SETS = { 3: ['pair3', 2], 7: ['pair7', 2], 11: ['pair11', 2], chip: ['chip3', 3], tissue: ['tissue4', 4] };
+  const statusEl = $('status'), runBtn = $('run'), results = $('results'), ins = $('ins');
+  let session = null, imgs = [null, null], slots = [], fromSample = false;
+  let job = 0;                       // goes up whenever the photos change, so an outdated run stops
+  let note = '';                     // extra message shown after the next run
+  let views = null;                  // photos of the last run, plain and shaded, for the on/off switch
 
   const setStatus = (msg, err = false) => { statusEl.textContent = msg; statusEl.className = err ? 'err' : ''; };
-  const refresh = () => { runBtn.disabled = !(session && imgs.A && imgs.B); };
+  const refresh = () => { runBtn.disabled = !(session && imgs.every(Boolean)); };
 
   async function loadModel() {
     try {
       ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
       session = await ort.InferenceSession.create('demo/model.onnx', { executionProviders: ['wasm'] });
-      setStatus('Model ready. Choose two photos or a sample.');
+      if (!imgs.some(Boolean)) setStatus('Model ready. Choose two or more photos, or a sample.');
     } catch (e) {
       console.error(e);
-      setStatus('The model file (model.onnx) is not published yet, so the demo cannot run. See the GitHub repo for how to run it locally.', true);
+      setStatus('The model could not be loaded, so the demo cannot run. Check your connection and reload the page.', true);
     }
     refresh();
   }
@@ -293,27 +313,85 @@
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(blob), im = new Image();
       im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
-      im.onerror = () => reject(new Error('Could not read that image'));
+      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image')); };
       im.src = url;
     });
   }
   const loadImageFromUrl = async url => loadImageFromBlob(await (await fetch(url)).blob());
 
+  /* ---------- photo slots ---------- */
+  function makeSlot(k) {
+    const f = document.createElement('figure'); f.className = 'slot';
+    f.innerHTML = `<div class="frame drop" data-ph="Click or drop photo ${name(k)} here"><canvas></canvas>
+      <label class="pickbtn">Upload<input type="file" accept="image/*" multiple aria-label="Upload photo ${name(k)}"></label>
+      <button type="button" class="rm" aria-label="Remove photo ${name(k)}" title="Remove">&times;</button></div>
+      <figcaption><b>Photo ${name(k)}</b> <span class="shadekey"><span class="sw" style="background:rgb(${PAL[k]})"></span>used from ${name(k)}</span></figcaption>`;
+    const zone = f.querySelector('.frame'), input = f.querySelector('input');
+    input.addEventListener('change', () => { addFiles([...input.files], k); input.value = ''; });
+    dropZone(zone, files => addFiles(files, k));
+    f.querySelector('.rm').addEventListener('click', () => { imgs.splice(k, 1); fromSample = false; changed(); maybeRun(); });
+    return f;
+  }
+  function dropZone(zone, onFiles) {
+    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('drag'); }));
+    zone.addEventListener('drop', e => onFiles([...e.dataTransfer.files]));
+  }
+  function changed() {                // photos changed: match the slots to them, show them, clear old results
+    job++; views = null; note = '';
+    while (imgs.length < 2) imgs.push(null);
+    while (slots.length > imgs.length) slots.pop().remove();
+    while (slots.length < imgs.length) { const s = makeSlot(slots.length); slots.push(s); ins.insertBefore(s, $('addTile')); window.addZoom && window.addZoom(s.querySelector('canvas')); }
+    const n = imgs.length;
+    results.classList.toggle('multi', n > 2); ins.style.setProperty('--c', n <= 4 ? 2 : Math.ceil(n / 2));
+    $('addTile').hidden = !(n > 2 && n % 2); $('addBtn').classList.toggle('off', n >= MAXN); $('addFiles').disabled = n >= MAXN;
+    imgs.forEach((im, k) => {
+      const c = canvasOf(k);
+      if (im) { const s = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight)); drawTo(c, im, Math.max(1, Math.round(im.naturalWidth * s)), Math.max(1, Math.round(im.naturalHeight * s))); }
+      else { c.getContext('2d').clearRect(0, 0, c.width, c.height); c.parentElement.classList.remove('has'); }
+    });
+    ['cvOut', 'cvMap'].forEach(id => { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.parentElement.classList.remove('has'); });
+    $('mapkey').innerHTML = n === 2 ? '<span class="sw r"></span>A <span class="sw g"></span>A (boundary) <span class="sw b"></span>B'
+      : imgs.map((_, k) => `<span class="sw" style="background:rgb(${PAL[k]})"></span>${name(k)}`).join(' ');
+    refresh();
+  }
+  const canvasOf = k => slots[k].querySelector('canvas');
+
+  async function addFiles(files, at) {
+    files = files.filter(f => f.type.startsWith('image/')); if (!files.length) return;
+    pick++;                           // the visitor's own photos beat a sample that is still loading
+    const got = (await Promise.allSettled(files.map(loadImageFromBlob))).filter(r => r.status === 'fulfilled').map(r => r.value);
+    if (!got.length) { setStatus('Could not read that image.', true); return; }
+    if (fromSample) { imgs = [null, null]; fromSample = false; if (at === undefined || at > 1) at = 0; }   // never mix own photos with a sample
+    let left = 0;
+    got.forEach((im, i) => {
+      let k = i === 0 && at !== undefined ? at : imgs.indexOf(null);
+      if (k < 0 || k > imgs.length) k = imgs.length;
+      if (k >= MAXN) left++; else imgs[k] = im;
+    });
+    document.querySelectorAll('.sample').forEach(b => b.classList.remove('on'));
+    changed(); note = left ? ` Only ${MAXN} photos fit, so ${left} ${left > 1 ? 'were' : 'was'} left out.` : '';
+    maybeRun();
+  }
+  function maybeRun() {
+    if (imgs.every(Boolean)) { if (session) run(); else if (!statusEl.className) setStatus('Photos loaded. Waiting for the model…'); }
+    else if (imgs.some(Boolean)) setStatus('Now add at least one more photo of the same scene.');
+    else setStatus('Choose two or more photos, or a sample.');
+  }
+
+  /* ---------- fusion ---------- */
   function drawTo(canvas, im, w, h) {
     canvas.width = w; canvas.height = h; if (canvas.parentElement) canvas.parentElement.classList.add('has');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(im, 0, 0, w, h);
     return ctx.getImageData(0, 0, w, h);
   }
-
   function toTensor(im) {            // NCHW float32 in [0,1], NET x NET
-    const c = document.createElement('canvas');
-    const d = drawTo(c, im, NET, NET).data, n = NET * NET, out = new Float32Array(3 * n);
-    for (let i = 0; i < n; i++) { out[i] = d[4*i] / 255; out[n + i] = d[4*i+1] / 255; out[2*n + i] = d[4*i+2] / 255; }
+    const d = drawTo(document.createElement('canvas'), im, NET, NET).data, out = new Float32Array(3 * N);
+    for (let i = 0; i < N; i++) { out[i] = d[4*i] / 255; out[N + i] = d[4*i+1] / 255; out[2*N + i] = d[4*i+2] / 255; }
     return new ort.Tensor('float32', out, [1, 3, NET, NET]);
   }
-
-  // bilinear sample of one NET x NET plane at output pixel (x, y) of a W x H image
+  // bilinear sample of a NET x NET plane at output pixel (x, y) of a W x H image
   function sample(plane, off, x, y, W, H) {
     const u = Math.min(Math.max((x + 0.5) / W * NET - 0.5, 0), NET - 1);
     const v = Math.min(Math.max((y + 0.5) / H * NET - 0.5, 0), NET - 1);
@@ -323,124 +401,120 @@
     return (a*(1-fx) + b*fx) * (1-fy) + (c*(1-fx) + d*fx) * fy;
   }
 
-  // smooth "taken from A" plane for the outlines: light blur, then flip specks under 0.15% of the image
-  function cleanMask(wts) {
-    const n = NET * NET, blur = new Float32Array(n);
-    for (let y = 0; y < NET; y++) for (let x = 0; x < NET; x++) {
-      let s = 0, k = 0;
-      for (let v = Math.max(0, y-1); v <= Math.min(NET-1, y+1); v++) for (let u = Math.max(0, x-1); u <= Math.min(NET-1, x+1); u++) { s += wts[v*NET+u] + wts[n+v*NET+u]; k++; }
-      blur[y*NET+x] = s / k;
-    }
-    const seen = new Uint8Array(n);
-    for (let i = 0; i < n; i++) if (!seen[i]) {
-      const side = blur[i] > 0.5, part = [i]; seen[i] = 1;
-      for (let q = 0; q < part.length; q++) {
-        const j = part[q], x = j % NET;
-        for (const t of [x > 0 ? j-1 : -1, x < NET-1 ? j+1 : -1, j-NET, j+NET])
-          if (t >= 0 && t < n && !seen[t] && (blur[t] > 0.5) === side) { seen[t] = 1; part.push(t); }
-      }
-      if (part.length < n * 0.0015) for (const j of part) blur[j] = 1 - blur[j];
-    }
-    return blur;
-  }
+  let queue = Promise.resolve();      // one run at a time
+  function run() { const me = ++job; runBtn.disabled = true; setStatus('Running the network…'); queue = queue.then(() => fuse(me)); }
 
-  // red shade and outline on photo A over what is taken from A, blue on photo B over what is taken from B
-  let views = null;                  // photos A and B of the last run, plain and shaded, for the on/off switch
-  function showShade() {
-    const on = $('shade').checked; $('results').classList.toggle('noshade', !on);
-    if (views) ['A', 'B'].forEach(k => $('cv' + k).getContext('2d').putImageData(views[on ? 'shaded' : 'plain'][k], 0, 0));
-  }
-  $('shade').addEventListener('change', showShade);
-
-  function drawBounds(wts, A, B, W, H) {
-    const copy = d => new ImageData(new Uint8ClampedArray(d.data), W, H), plain = { A: copy(A), B: copy(B) };
-    const plane = cleanMask(wts), mask = new Uint8Array(W * H), t = Math.max(2, Math.round(Math.max(W, H) / 170)), ring = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) mask[y*W+x] = sample(plane, 0, x, y, W, H) > 0.5 ? 1 : 0;
-    for (let k = 0; k < 16; k++) ring.push([Math.round(t * Math.cos(k * Math.PI / 8)), Math.round(t * Math.sin(k * Math.PI / 8))]);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const m = mask[y*W+x];
-      const edge = ring.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && mask[v*W+u] !== m; });
-      const i = 4 * (y*W+x), d = m ? A.data : B.data, col = m ? [255, 45, 40] : [30, 110, 255];
-      const k = edge ? 1 : 0.32;
-      for (let c = 0; c < 3; c++) d[i+c] = d[i+c] * (1 - k) + col[c] * k;
-    }
-    views = { plain, shaded: { A, B } }; showShade();
-  }
-
-  async function run() {
-    runBtn.disabled = true; setStatus('Running the network…');
-    await new Promise(r => setTimeout(r, 30));   // let the status paint
+  // The network compares two images. More photos are fused one after another: (A + B) + C + ...
+  async function fuse(me) {
+    const stale = () => me !== job, paint = () => new Promise(r => setTimeout(r, 30));
+    await paint(); if (stale()) return;
     try {
-      const t0 = performance.now();
-      const res = await session.run({ image_a: toTensor(imgs.A), image_b: toTensor(imgs.B) });
-      const wts = res.weights.data;               // [1,3,NET,NET] softmax weights
-      const scale = Math.min(1, MAXOUT / Math.max(imgs.A.naturalWidth, imgs.A.naturalHeight));
-      const W = Math.max(1, Math.round(imgs.A.naturalWidth * scale)), H = Math.max(1, Math.round(imgs.A.naturalHeight * scale));
-      const A = drawTo($('cvA'), imgs.A, W, H), B = drawTo($('cvB'), imgs.B, W, H);
-      const out = $('cvOut'); out.width = W; out.height = H;
-      const map = $('cvMap'); map.width = W; map.height = H;
-      out.parentElement.classList.add('has'); map.parentElement.classList.add('has');
-      const oc = out.getContext('2d'), mc = map.getContext('2d');
-      const od = oc.createImageData(W, H), md = mc.createImageData(W, H), n = NET * NET;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const w0 = sample(wts, 0, x, y, W, H), w1 = sample(wts, n, x, y, W, H), w2 = sample(wts, 2*n, x, y, W, H);
-        const wa = w0 + w1, i = 4 * (y * W + x);          // channel 1 is photo A at test time (see README)
-        for (let c = 0; c < 3; c++) od.data[i+c] = wa * A.data[i+c] + w2 * B.data[i+c];
-        od.data[i+3] = 255;
-        md.data[i] = 255 * w0; md.data[i+1] = 255 * w1; md.data[i+2] = 255 * w2; md.data[i+3] = 255;
+      const t0 = performance.now(), list = imgs.slice(), n = list.length, first = list[0];
+      const scale = Math.min(1, MAXOUT / Math.max(first.naturalWidth, first.naturalHeight));
+      const W = Math.max(1, Math.round(first.naturalWidth * scale)), H = Math.max(1, Math.round(first.naturalHeight * scale));
+      const pix = list.map((im, k) => drawTo(canvasOf(k), im, W, H));
+      const out = $('cvOut'), map = $('cvMap'); out.width = map.width = W; out.height = map.height = H;
+      const oc = out.getContext('2d', { willReadFrequently: true }), mc = map.getContext('2d'), od = oc.createImageData(W, H), md = mc.createImageData(W, H);
+      const acc = Float32Array.from(pix[0].data), share = [new Float32Array(N).fill(1)];   // share[k] = how much photo k contributes
+      let wts;
+      for (let k = 1; k < n; k++) {
+        if (n > 2) { setStatus(`Fusing photo ${name(k)} (step ${k} of ${n - 1})…`); await paint(); if (stale()) return; }
+        const res = await session.run({ image_a: toTensor(k === 1 ? first : out), image_b: toTensor(list[k]) });
+        if (stale()) return;
+        wts = res.weights.data;                   // [1,3,NET,NET] softmax weights; channels 0 and 1 belong to the first image (see README)
+        const add = new Float32Array(N), B = pix[k].data;
+        for (let i = 0; i < N; i++) add[i] = wts[2*N + i];
+        for (const s of share) for (let i = 0; i < N; i++) s[i] *= 1 - add[i];
+        share.push(add);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const b = sample(add, 0, x, y, W, H), i = 4 * (y * W + x);
+          for (let c = 0; c < 3; c++) od.data[i+c] = acc[i+c] = (1 - b) * acc[i+c] + b * B[i+c];
+          od.data[i+3] = 255;
+        }
+        oc.putImageData(od, 0, 0); out.parentElement.classList.add('has');
       }
-      oc.putImageData(od, 0, 0); mc.putImageData(md, 0, 0);
-      drawBounds(wts, A, B, W, H);                 // after blending, so the shading never reaches the result
-      setStatus(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = 4 * (y * W + x); md.data[i+3] = 255;
+        if (n === 2) for (let c = 0; c < 3; c++) md.data[i+c] = 255 * sample(wts, c * N, x, y, W, H);
+        else { let r = 0, g = 0, b = 0; for (let k = 0; k < n; k++) { const s = sample(share[k], 0, x, y, W, H); r += s * PAL[k][0]; g += s * PAL[k][1]; b += s * PAL[k][2]; } md.data[i] = r; md.data[i+1] = g; md.data[i+2] = b; }
+      }
+      mc.putImageData(md, 0, 0); map.parentElement.classList.add('has');
+      shade(share, pix, W, H);
+      setStatus(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.${note}`); note = '';
     } catch (e) {
+      if (stale()) return;
       console.error(e); setStatus('Something went wrong: ' + e.message, true);
     }
     refresh();
   }
 
-  function preview(which) {          // show the chosen photo straight away
-    const im = imgs[which], k = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight));
-    drawTo($('cv' + which), im, Math.max(1, Math.round(im.naturalWidth * k)), Math.max(1, Math.round(im.naturalHeight * k)));
+  /* ---------- colour shading: which part of each photo was used ---------- */
+  function cleanShares(share) {       // light blur, then hand specks under 0.15% of the image to the area around them
+    const n = share.length, P = share.map(s => {
+      const o = new Float32Array(N);
+      for (let y = 0; y < NET; y++) for (let x = 0; x < NET; x++) {
+        let t = 0, c = 0;
+        for (let v = Math.max(0, y-1); v <= Math.min(NET-1, y+1); v++) for (let u = Math.max(0, x-1); u <= Math.min(NET-1, x+1); u++) { t += s[v*NET+u]; c++; }
+        o[y*NET+x] = t / c;
+      }
+      return o;
+    });
+    const lab = new Uint8Array(N), seen = new Uint8Array(N);
+    for (let i = 0; i < N; i++) for (let k = 1; k < n; k++) if (P[k][i] > P[lab[i]][i]) lab[i] = k;
+    for (let i = 0; i < N; i++) if (!seen[i]) {
+      const me = lab[i], part = [i], round = new Array(n).fill(0); seen[i] = 1;
+      for (let q = 0; q < part.length; q++) {
+        const j = part[q], x = j % NET;
+        for (const t of [x > 0 ? j-1 : -1, x < NET-1 ? j+1 : -1, j-NET, j+NET]) if (t >= 0 && t < N) {
+          if (lab[t] !== me) round[lab[t]]++; else if (!seen[t]) { seen[t] = 1; part.push(t); }
+        }
+      }
+      if (part.length < N * 0.0015) { const to = round.indexOf(Math.max(...round)); if (to !== me) for (const j of part) { const a = P[me][j]; P[me][j] = P[to][j]; P[to][j] = a; } }
+    }
+    return P;
+  }
+  function shade(share, pix, W, H) {
+    const P = cleanShares(share), n = P.length, lab = new Uint8Array(W * H), t = Math.max(2, Math.round(Math.max(W, H) / 170)), ring = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let b = -1; for (let k = 0; k < n; k++) { const s = sample(P[k], 0, x, y, W, H); if (s > b) { b = s; lab[y*W+x] = k; } } }
+    for (let a = 0; a < 16; a++) ring.push([Math.round(t * Math.cos(a * Math.PI / 8)), Math.round(t * Math.sin(a * Math.PI / 8))]);
+    const plain = pix.map(p => new ImageData(new Uint8ClampedArray(p.data), W, H));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const m = lab[y*W+x], i = 4 * (y*W+x), d = pix[m].data;
+      const k = ring.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && lab[v*W+u] !== m; }) ? 1 : 0.32;
+      for (let c = 0; c < 3; c++) d[i+c] = d[i+c] * (1 - k) + PAL[m][c] * k;
+    }
+    views = { plain, shaded: pix }; showShade();
+  }
+  function showShade() {
+    const on = $('shade').checked; results.classList.toggle('noshade', !on);
+    if (views) views[on ? 'shaded' : 'plain'].forEach((d, k) => canvasOf(k).getContext('2d').putImageData(d, 0, 0));
   }
 
-  function resetOutputs() {
-    if (views) { views = null; ['A', 'B'].forEach(k => { if (imgs[k]) preview(k); }); }   // old shading no longer applies
-    ['cvOut', 'cvMap'].forEach(id => { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.parentElement.classList.remove('has'); });
-  }
-  async function setImage(which, loader) {
-    try { imgs[which] = await loader(); preview(which); resetOutputs(); setStatus(`Photo ${which} loaded.`); }
-    catch (e) { imgs[which] = null; setStatus(e.message, true); }
-    refresh();
-  }
-  const maybeRun = () => { if (session && imgs.A && imgs.B) run(); else if (imgs.A || imgs.B) setStatus('Now add the other photo' + (imgs.A ? ' (B)' : ' (A)') + '.'); };
-
-  ['A', 'B'].forEach(w => {
-    $('file' + w).addEventListener('change', async e => { const f = e.target.files[0]; if (f) { await setImage(w, () => loadImageFromBlob(f)); maybeRun(); } e.target.value = ''; });
-    const zone = $('drop' + w);
-    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('drag'); }));
-    ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('drag'); }));
-    zone.addEventListener('drop', async e => { const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) { await setImage(w, () => loadImageFromBlob(f)); maybeRun(); } });
-  });
+  /* ---------- controls ---------- */
+  $('shade').addEventListener('change', showShade);
+  $('addFiles').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+  $('addTile').addEventListener('click', () => $('addFiles').click());
+  dropZone($('addTile'), files => addFiles(files));
   let pick = 0;                      // the latest sample click wins
   document.querySelectorAll('[data-sample]').forEach(btn => btn.addEventListener('click', async () => {
-    const k = btn.dataset.sample, me = ++pick;
+    const key = btn.dataset.sample, [file, n] = SETS[key], me = ++pick;
     if (!btn.classList.contains('sample')) $('demo').scrollIntoView();
-    await ready;
-    document.querySelectorAll('.sample').forEach(b => b.classList.toggle('on', b.dataset.sample === k));
-    const pair = ['A', 'B'].map(w => loadImageFromUrl(`demo/samples/pair${k}_${w}.jpg`));
-    await Promise.allSettled(pair);
-    if (me !== pick) return;
-    await setImage('A', () => pair[0]); await setImage('B', () => pair[1]);
-    maybeRun();
+    document.querySelectorAll('.sample').forEach(b => b.classList.toggle('on', b.dataset.sample === key));
+    try {
+      const got = await Promise.all(Array.from({ length: n }, (_, k) => loadImageFromUrl(`demo/samples/${file}_${name(k)}.jpg`)));
+      await ready; if (me !== pick) return;
+      imgs = got; fromSample = true; changed(); maybeRun();
+    } catch (e) { if (me === pick) setStatus('Could not load that sample.', true); }
   }));
   runBtn.addEventListener('click', run);
-  const ready = loadModel();
+  changed();
+  const ready = loadModel().then(() => { if (session && !fromSample && imgs.every(Boolean)) run(); });
   const intro = new IntersectionObserver(async es => {   // show a worked example the first time the demo is visible
     if (!es.some(e => e.isIntersecting)) return;
     intro.disconnect(); await ready;
-    if (session && !pick && !imgs.A && !imgs.B) document.querySelector('.sample[data-sample="7"]').click();
+    if (session && !pick && !imgs.some(Boolean)) document.querySelector('.sample[data-sample="7"]').click();
   }, { threshold: .2 });
-  intro.observe($('results'));
+  intro.observe(results);
 })();
 </script>
 <script>
@@ -492,7 +566,7 @@ document.getElementById('copybib').addEventListener('click', async e => {
     const fc = src.closest('figure').querySelector('figcaption'); cap.textContent = src.alt || (fc ? fc.textContent.replace(/\s+/g, ' ').trim() : '');
     dlg.showModal(); document.documentElement.style.overflow = 'hidden'; fit();
   };
-  document.querySelectorAll('.shot img, .dom img, .image-container img, .demo-results canvas').forEach(src => {
+  const addZoom = window.addZoom = src => {
     let box = src.parentElement;
     if (!box.classList.contains('frame')) { box = document.createElement('div'); src.replaceWith(box); box.append(src); }
     box.classList.add('zoomable');
@@ -500,7 +574,8 @@ document.getElementById('copybib').addEventListener('click', async e => {
     b.setAttribute('aria-label', 'Zoom: ' + (src.alt || src.closest('figure').querySelector('b').textContent));
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21M10.5 7.8v5.4M7.8 10.5h5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     box.append(b); b.addEventListener('click', () => open(src)); src.addEventListener('click', () => open(src));
-  });
+  };
+  document.querySelectorAll('.shot img, .dom img, .image-container img, .demo-results canvas').forEach(addZoom);
   dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; stage.replaceChildren(); el = null; });
   dlg.querySelector('.zbar').addEventListener('click', e => { const a = e.target.dataset.z; if (a === 'in') zoomAt(1.5); else if (a === 'out') zoomAt(1 / 1.5); else if (a === 'fit') fit(); else if (a === 'close') dlg.close(); });
   dlg.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') zoomAt(1.5); else if (e.key === '-') zoomAt(1 / 1.5); else if (e.key === '0') fit(); });
@@ -519,6 +594,26 @@ document.getElementById('copybib').addEventListener('click', async e => {
   });
   ['pointerup', 'pointercancel'].forEach(t => stage.addEventListener(t, e => pts.delete(e.pointerId)));
   addEventListener('resize', () => { if (el) fit(); });
+})();
+</script>
+<script>
+(() => {
+  // hero: photography, circuit board, microscopy in turn; each scene brings in its photos, then reveals the fused image
+  const show = document.getElementById('show'), scenes = [...show.querySelectorAll('.scene')], tabs = [...show.querySelectorAll('.scenenav button:not(.pp)')], pp = show.querySelector('.pp');
+  let at = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, left = 7000;
+  const go = i => {
+    at = i; left = 7000;
+    scenes.forEach((s, k) => s.classList.toggle('on', k === i));
+    tabs.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); });
+  };
+  const label = () => { pp.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; pp.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation'); };
+  tabs.forEach((b, k) => b.addEventListener('click', () => { playing = false; label(); go(k); }));   // choosing one stops the rotation
+  pp.addEventListener('click', () => { playing = !playing; label(); if (playing) go((at + 1) % scenes.length); });
+  setInterval(() => {                 // hold while the pointer is on the pictures, the zoom is open or the tab is hidden
+    if (!playing || document.hidden || document.getElementById('zoom').open || show.querySelector('.scenes').matches(':hover')) return;
+    if ((left -= 250) <= 0) go((at + 1) % scenes.length);
+  }, 250);
+  label();
 })();
 </script>
 </body>
