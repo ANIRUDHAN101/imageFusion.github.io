@@ -1,5 +1,3 @@
-import sys
-sys.path.append('/home/anirudhan/project/image-fusion')
 
 
 import numpy as np

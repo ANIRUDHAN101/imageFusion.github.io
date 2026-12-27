@@ -12,8 +12,8 @@ from torch import Tensor
 import cv2
 from pytorch_wavelets import DWTForward, DWTInverse # (or import DWT, IDWT)
 from torchvision.transforms.functional import rgb_to_grayscale
-from .guided_filter import GuidedFilter
-#%%
+# from .guided_filter import GuidedFilter
+
 class EncoderBLock(nn.Module):
     """
     This class implements a basic feature extractor block with residual connections 
@@ -270,20 +270,25 @@ class SegmentFocus(nn.Module):
 
         self.output_conv_f = nn.Sequential(
             nn.Conv2d(feature_dim[0], feature_dim[0], kernel_size=3, padding=1, bias=False, groups=feature_dim[0]),
+            nn.Conv2d(feature_dim[0], feature_dim[0], kernel_size=3, padding=1, bias=False, groups=feature_dim[0]),
+            nn.Conv2d(feature_dim[0], feature_dim[0], kernel_size=3, padding=1, groups=feature_dim[0]),
             nn.BatchNorm2d(feature_dim[0]),
             nn.ReLU(),
             nn.Conv2d(feature_dim[0], 3, kernel_size=1, padding=0),
             # nn.Sigmoid()
         )
 
-        self.self_guideding_filter_layer = nn.Sequential(
-            nn.Conv2d(3, 16, kernel_size=1, bias=False),
-            nn.BatchNorm2d(16),
-            nn.GELU(),
-            nn.Conv2d(16, 3, kernel_size=1),
-        )
+        # self.self_guideding_filter_layer = nn.Sequential(
+        #     nn.Conv2d(3, 64, kernel_size=1, bias=False),
+        #     nn.BatchNorm2d(64),
+        #     nn.GELU(),
+        #     nn.Conv2d(64, 64, kernel_size=1, bias=False),
+        #     nn.BatchNorm2d(64),
+        #     nn.GELU(),
+        #     nn.Conv2d(64, 3, kernel_size=1),
+        # )
 
-        self.guided_filter = GuidedFilter(10, 0.1)
+        # self.guided_filter = GuidedFilter(10, 0.1)
 
         # self.output_conv_d = nn.Sequential(
         #     nn.Conv2d(1, 1, kernel_size=1, padding=0),
@@ -303,27 +308,33 @@ class SegmentFocus(nn.Module):
         image1_features = [image1_initial_features[:, :self.feature_dim[0]]]
         image2_features = [image2_initial_features[:, :self.feature_dim[0]]]
 
+        fused_features_list = [] # used to visualize intermediate feature maps
+
         # image1_features[0] = self.aspp(image1_features[0])
         # image2_features[0] = self.aspp(image2_features[0])
 
         _, dwt_image1 = self.xfm(image1_gray)
         _, dwt_image2 = self.xfm(image2_gray)
-        
+        # dwt_image1 = None
+        # dwt_image2 = None
+
         for i in range(len(self.feature_dim)-1):
-            image1_features.append(self.encoder_blocks[i](image1_features[i], dwt_image1[i][:, 0, :, :, :]))
-            image2_features.append(self.encoder_blocks[i](image2_features[i], dwt_image2[i][:, 0, :, :, :]))
+            image1_features.append(self.encoder_blocks[i](image1_features[i], dwt_image1[i][:, 0, :, :, :] if dwt_image1 else None))
+            image2_features.append(self.encoder_blocks[i](image2_features[i], dwt_image2[i][:, 0, :, :, :] if dwt_image2 else None))
         
         fused_features = None
 
         for i in reversed(range(len(self.feature_dim)-1)):
             fused_features = self.decoder_blocks[i+1](image1_features[i+1], image2_features[i+1], fused_features)
-        
+            fused_features_list.append(fused_features.detach())
+            
         # to extract global features from images using aspp
-        image1_features = self.aspp(image1_initial_features[:, self.feature_dim[0]:])
-        image2_features = self.aspp(image2_initial_features[:, self.feature_dim[0]:])
+        # image1_features = self.aspp(image1_initial_features[:, self.feature_dim[0]:])
+        # image2_features = self.aspp(image2_initial_features[:, self.feature_dim[0]:])
 
         fused_features = torch.cat((image1_initial_features[:, self.feature_dim[0]:], image2_initial_features[:, self.feature_dim[0]:]), dim=1)
-        fused_features = self.decoder_blocks[0](image1_features, image2_features, fused_features)
+        fused_features = self.decoder_blocks[0](image1_features[0], image2_features[0], fused_features)
+        fused_features_list.append(fused_features.detach())
 
         # fused_features = self.output_conv_map(fused_features) 
 
@@ -336,15 +347,15 @@ class SegmentFocus(nn.Module):
         # fused_image = focus_regions*image1 + (1-focus_regions)*image2
         # focus_regions[:,2] = 1 - focus_regions[:,0] - focus_regions[:,1]
         focus_regions = f.softmax(focus_regions, dim=1)
-        g = self.self_guideding_filter_layer(focus_regions)
-        focus_regions = self.guided_filter(g, focus_regions)
-        focus_regions = torch.clamp(focus_regions, 0, 1)
+        # g = self.self_guideding_filter_layer(focus_regions)
+        # focus_regions = self.guided_filter(g, focus_regions)
+        # focus_regions = torch.clamp(focus_regions, 0, 1)
 
         masked_gt_image = gt_image*gt_mask[:,1:2]
         
         fused_image = focus_regions[:,0:1]*image1 + focus_regions[:,1:2]*masked_gt_image + focus_regions[:,2:3]*image2
-        return fused_image, focus_regions.data, None
-        # return fused_image, focus_regions.data, (list(map(lambda x: x.data, image1_features)))
+        return fused_image, focus_regions.detach(), fused_features_list
+        # return fused_image, focus_regions.detach(), (list(map(lambda x: x.data, image1_features)))
 
 class GACNFuseNet(nn.Module):
     """
@@ -527,15 +538,52 @@ class CSELayer(nn.Module):
     
 #%%
 # Create an instance of the SegmentFocus model
-model = SegmentFocus(feature_dim=[16, 16], depth=2)
+# model = SegmentFocus(feature_dim=[32, 32], depth=2)
 
-# Create a dummy input
-image1 = torch.randn(1, 3, 256, 256)  # Assuming input image size is 256x256
-image2 = torch.randn(1, 3, 256, 256)
-gt_image = torch.randn(1, 3, 256, 256)
-gt_mask = torch.randn(1, 3, 256, 256)
-# Pass the dummy input through the model
-output = model(image1, image2, gt_image, gt_mask)
+# # Create a dummy input
+# image1 = torch.randn(1, 3, 256, 256)  # Assuming input image size is 256x256
+# image2 = torch.randn(1, 3, 256, 256)
+# gt_image = torch.randn(1, 3, 256, 256)
+# gt_mask = torch.randn(1, 3, 256, 256)
+# # Pass the dummy input through the model
+# output = model(image1, image2, gt_image, gt_mask)
 
+# device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+# model = SegmentFocus([32, 32, 32], 4)
+# model = model.to(device)
+# opt_model = model
+# opt_model = torch.compile(model)
+# opt_model.load_state_dict(torch.load(f'/home/anirudhan/project/image-fusion/experiments/segment_focus_v17/checkpoints/model_54.pth')['model_state_dict'])
+# #%%
+# dataset  = test('MFFW', batch_size=1)
+# data_iter = iter(dataset)
+# #%%
+# import matplotlib.pyplot as plt
+# image = next(data_iter)
+# plt.imshow(image['source_1'][0].permute(1,2,0))
+# #%%
+# transform = transforms.Compose([
+#     # transforms.Resize((128, 12)),
+#     # transforms.ToTensor(),
+#     # transforms.Normalize(mean=MEAN, std=STD)
+#     transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+# ])
+# inv_normalize = transforms.Normalize(
+#     mean=[-0.485/0.229, -0.456/0.224, -0.406/0.255],
+#     std=[1/0.229, 1/0.224, 1/0.255]
+# )
+
+# image['source_1'] = transform(image['source_1'])
+# image['source_2'] = transform(image['source_2'])
+# # image['full_clear'] = transform(image['full_clear'])
+
+# prediction, mask, intermediate_features = model(
+#     image['source_1'].to(device), 
+#     image['source_2'].to(device), 
+#     image['source_1'].to(device), 
+#     gt_mask = torch.ones_like( image['source_1'].to(device)))
+            
+#%%
 # Print the output
-print(output)
+# print(output)
+# %%

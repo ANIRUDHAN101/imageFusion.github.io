@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# large / generated artefacts: keep out of git
+data/
+experiments/
+results/
+logs/
+temp/
+*.pth
+*.pkl
+*.png
+events.out.tfevents.*
+scratch/
+octave-workspace

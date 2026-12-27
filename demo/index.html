@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-focus Image Fusion Demo</title>
+<meta name="description" content="Try multi-focus image fusion in your browser: upload two photos focused at different depths and get one all-in-focus image. Runs locally, nothing is uploaded.">
+<style>
+  :root { --bg:#fafaf8; --fg:#1f2328; --muted:#656d76; --card:#ffffff; --line:#d8dce0; --accent:#2f6fed; --accent-fg:#fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14161a; --fg:#e6e8eb; --muted:#9aa4af; --card:#1c1f24; --line:#2e333a; --accent:#6b9bff; --accent-fg:#0b1020; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  label.pick { display:block; font-weight:600; margin-bottom:6px; }
+  input[type=file] { width:100%; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .samples { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
+  .samples span { color:var(--muted); }
+  #status { margin: 12px 0 0; color:var(--muted); min-height: 1.5em; }
+  #status.err { color:#c0392b; }
+  .results { display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; }
+  @media (max-width: 640px) { .results { grid-template-columns: 1fr; } }
+  figure { margin:0; }
+  figcaption { font-size:.9rem; color:var(--muted); margin-top:4px; }
+  canvas, img.thumb { width:100%; height:auto; border-radius:8px; border:1px solid var(--line); background:var(--bg); display:block; }
+  .big { grid-column: 1 / -1; }
+  a { color: var(--accent); }
+  small { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Multi-focus image fusion</h1>
+  <p class="lead">Give it two photos of the same scene focused at different depths. A small neural network decides, pixel by pixel, which photo is sharper and blends them into one all-in-focus image. It runs entirely in your browser; your photos are not uploaded.</p>
+
+  <div class="card">
+    <div class="row">
+      <div><label class="pick" for="fileA">Photo A (e.g. near focus)</label><input id="fileA" type="file" accept="image/*"></div>
+      <div><label class="pick" for="fileB">Photo B (e.g. far focus)</label><input id="fileB" type="file" accept="image/*"></div>
+    </div>
+    <div class="samples">
+      <span>Or try a sample:</span>
+      <button data-sample="3">Sample 1</button>
+      <button data-sample="7">Sample 2</button>
+      <button data-sample="11">Sample 3</button>
+    </div>
+    <p style="margin:16px 0 0"><button id="run" class="primary" disabled>Fuse images</button></p>
+    <p id="status" role="status" aria-live="polite">Loading model…</p>
+  </div>
+
+  <div class="card results" id="results" hidden>
+    <figure><canvas id="cvA"></canvas><figcaption>Photo A</figcaption></figure>
+    <figure><canvas id="cvB"></canvas><figcaption>Photo B</figcaption></figure>
+    <figure class="big"><canvas id="cvOut"></canvas><figcaption>Fused result</figcaption></figure>
+    <figure class="big"><canvas id="cvMap"></canvas><figcaption>Weight map: red = take from A, green = boundary term (A), blue = take from B</figcaption></figure>
+  </div>
+
+  <p><small>Code, training details and the exact model: <a href="https://github.com/ANIRUDHAN101/imageFusion.github.io">github.com/ANIRUDHAN101/imageFusion.github.io</a>. Photos are resized to 256×256 for the network and the result is blended at the full size of photo A (max 1024 px). Both photos should show the same scene from the same viewpoint.</small></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+<script>
+(() => {
+  const NET = 256, MAXOUT = 1024;
+  const $ = id => document.getElementById(id);
+  const statusEl = $('status'), runBtn = $('run');
+  let session = null;
+  const imgs = { A: null, B: null };
+
+  const setStatus = (msg, err = false) => { statusEl.textContent = msg; statusEl.className = err ? 'err' : ''; };
+  const refresh = () => { runBtn.disabled = !(session && imgs.A && imgs.B); };
+
+  async function loadModel() {
+    try {
+      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
+      session = await ort.InferenceSession.create('model.onnx', { executionProviders: ['wasm'] });
+      setStatus('Model ready. Choose two photos or a sample.');
+    } catch (e) {
+      console.error(e);
+      setStatus('The model file (model.onnx) is not published yet, so the demo cannot run. See the GitHub repo for how to run it locally.', true);
+    }
+    refresh();
+  }
+
+  function loadImageFromBlob(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob), im = new Image();
+      im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+      im.onerror = () => reject(new Error('Could not read that image'));
+      im.src = url;
+    });
+  }
+  const loadImageFromUrl = async url => loadImageFromBlob(await (await fetch(url)).blob());
+
+  function drawTo(canvas, im, w, h) {
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(im, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h);
+  }
+
+  function toTensor(im) {            // NCHW float32 in [0,1], NET x NET
+    const c = document.createElement('canvas');
+    const d = drawTo(c, im, NET, NET).data, n = NET * NET, out = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) { out[i] = d[4*i] / 255; out[n + i] = d[4*i+1] / 255; out[2*n + i] = d[4*i+2] / 255; }
+    return new ort.Tensor('float32', out, [1, 3, NET, NET]);
+  }
+
+  // bilinear sample of one NET x NET plane at output pixel (x, y) of a W x H image
+  function sample(plane, off, x, y, W, H) {
+    const u = Math.min(Math.max((x + 0.5) / W * NET - 0.5, 0), NET - 1);
+    const v = Math.min(Math.max((y + 0.5) / H * NET - 0.5, 0), NET - 1);
+    const x0 = Math.floor(u), y0 = Math.floor(v), x1 = Math.min(x0 + 1, NET - 1), y1 = Math.min(y0 + 1, NET - 1);
+    const fx = u - x0, fy = v - y0;
+    const a = plane[off + y0*NET + x0], b = plane[off + y0*NET + x1], c = plane[off + y1*NET + x0], d = plane[off + y1*NET + x1];
+    return (a*(1-fx) + b*fx) * (1-fy) + (c*(1-fx) + d*fx) * fy;
+  }
+
+  async function run() {
+    runBtn.disabled = true; setStatus('Running the network…');
+    await new Promise(r => setTimeout(r, 30));   // let the status paint
+    try {
+      const t0 = performance.now();
+      const res = await session.run({ image_a: toTensor(imgs.A), image_b: toTensor(imgs.B) });
+      const wts = res.weights.data;               // [1,3,NET,NET] softmax weights
+      const scale = Math.min(1, MAXOUT / Math.max(imgs.A.naturalWidth, imgs.A.naturalHeight));
+      const W = Math.max(1, Math.round(imgs.A.naturalWidth * scale)), H = Math.max(1, Math.round(imgs.A.naturalHeight * scale));
+      const A = drawTo($('cvA'), imgs.A, W, H), B = drawTo($('cvB'), imgs.B, W, H);
+      const out = $('cvOut'); out.width = W; out.height = H;
+      const map = $('cvMap'); map.width = W; map.height = H;
+      const oc = out.getContext('2d'), mc = map.getContext('2d');
+      const od = oc.createImageData(W, H), md = mc.createImageData(W, H), n = NET * NET;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const w0 = sample(wts, 0, x, y, W, H), w1 = sample(wts, n, x, y, W, H), w2 = sample(wts, 2*n, x, y, W, H);
+        const wa = w0 + w1, i = 4 * (y * W + x);          // channel 1 is photo A at test time (see README)
+        for (let c = 0; c < 3; c++) od.data[i+c] = wa * A.data[i+c] + w2 * B.data[i+c];
+        od.data[i+3] = 255;
+        md.data[i] = 255 * w0; md.data[i+1] = 255 * w1; md.data[i+2] = 255 * w2; md.data[i+3] = 255;
+      }
+      oc.putImageData(od, 0, 0); mc.putImageData(md, 0, 0);
+      $('results').hidden = false;
+      setStatus(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
+    } catch (e) {
+      console.error(e); setStatus('Something went wrong: ' + e.message, true);
+    }
+    refresh();
+  }
+
+  async function setImage(which, loader) {
+    try { imgs[which] = await loader(); setStatus(`Photo ${which} loaded.`); }
+    catch (e) { imgs[which] = null; setStatus(e.message, true); }
+    refresh();
+  }
+
+  $('fileA').addEventListener('change', e => e.target.files[0] && setImage('A', () => loadImageFromBlob(e.target.files[0])));
+  $('fileB').addEventListener('change', e => e.target.files[0] && setImage('B', () => loadImageFromBlob(e.target.files[0])));
+  document.querySelectorAll('[data-sample]').forEach(btn => btn.addEventListener('click', async () => {
+    const k = btn.dataset.sample;
+    await setImage('A', () => loadImageFromUrl(`samples/pair${k}_A.jpg`));
+    await setImage('B', () => loadImageFromUrl(`samples/pair${k}_B.jpg`));
+    if (imgs.A && imgs.B) setStatus(`Sample ${btn.textContent.split(' ')[1]} loaded. Press "Fuse images".`);
+  }));
+  runBtn.addEventListener('click', run);
+  loadModel();
+})();
+</script>
+</body>
+</html>

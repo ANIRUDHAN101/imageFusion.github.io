@@ -1,3 +1,4 @@
+from config import paths
 import gc
 import tensorflow as tf
 import numpy as np
@@ -33,7 +34,7 @@ torch.set_float32_matmul_precision('medium')
 torch.backends.cudnn.benchmark = True
 
 train_val_cfg = get_train_val_pipeline_config()
-train_dataset_path = '/home/anirudhan/project/image-fusion/data/memmaps/train_images100.tfrecords.gz'
+train_dataset_path = str(paths.TRAIN_TFRECORD)
 
 albumentation_transform = A.Compose([
         # A.augmentations.geometric.transforms.Affine(
@@ -84,11 +85,11 @@ def train(data='coco', batch_ize=20):
             transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
         ])
         train_dataset = COCODataset(
-            data_dir='/home/anirudhan/project/image-fusion/data/coco/images/train2017',
-            mask_dir='/home/anirudhan/project/image-fusion/data/coco/images/train_2017mask', 
+            data_dir=str(paths.COCO_IMAGES),
+            mask_dir=str(paths.COCO_MASKS), 
             simulation=rand_gausian_blur,
             multiple_blur_choices=MULTIPLE_BLUR_CHOICES,
-            crop_size=256, need_crop=False, need_rotate=True, need_flip=True)
+            crop_size=512, need_crop=False, need_rotate=True, need_flip=True)
 
         return DataLoader(train_dataset, batch_size=batch_ize, shuffle=True, persistent_workers=True, num_workers=16, pin_memory=True, prefetch_factor=2)
     
@@ -100,26 +101,26 @@ def train(data='coco', batch_ize=20):
 
 def val(batch_size=20):
     train_val_cfg.COMPRESSION = 'GZIP'
-    val_dataset_path = '/home/anirudhan/project/image-fusion/data/memmaps/val_images.tfrecords.gz'
-    val_dataset, no_train_samples = create_split(val_dataset_path, 20, 'val', cfg=train_val_cfg)
+    val_dataset_path = str(paths.VAL_TFRECORD)
+    val_dataset, no_train_samples = create_split(val_dataset_path, batch_size, 'val', cfg=train_val_cfg, image_size=64)
     val_dataset = val_dataset.as_numpy_iterator()
     return map(numpy_to_torch, val_dataset)
 
 def test(dataset,batch_size=2):
     if dataset == 'RealMFF':
-        datasetPath = '/home/anirudhan/project/image-fusion/data/valid/RealMFF'
+        datasetPath = str(paths.TEST_SETS['RealMFF'])
         phase = 'full_clear'
 
     elif dataset == 'MFI-WHU':
-        datasetPath = '/home/anirudhan/project/image-fusion/data/valid/MFI-WHU/MFI-WHU'
+        datasetPath = str(paths.TEST_SETS['MFI-WHU'])
         phase = None
 
     elif dataset == 'Lytro':
-        datasetPath = '/home/anirudhan/project/image-fusion/data/valid/Lytro'
+        datasetPath = str(paths.TEST_SETS['Lytro'])
         phase = None
     
     elif dataset == 'MFFW':
-        datasetPath = '/home/anirudhan/project/image-fusion/data/valid/MFFW'
+        datasetPath = str(paths.TEST_SETS['MFFW'])
         phase = None
 
     else:

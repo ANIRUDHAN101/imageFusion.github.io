@@ -4,6 +4,11 @@ from torchvision import transforms
 import cv2
 
 
+def _read_rgb(path):
+    """Read an image as RGB (cv2 loads BGR, but the model and its normalisation expect RGB)."""
+    return cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB)
+
+
 class MFI_Dataset(Dataset):
     def __init__(self, datasetPath, phase, use_dataTransform, resize, imgSzie):
         """
@@ -43,21 +48,21 @@ class MFI_Dataset(Dataset):
             sourceImg1_names = os.listdir(sourceImg1_dirPath)
             sourceImg1_names.sort()
             sourceImg1_path = os.path.join(sourceImg1_dirPath, sourceImg1_names[index])
-            sourceImg1 = cv2.imread(sourceImg1_path)
+            sourceImg1 = _read_rgb(sourceImg1_path)
 
             # source image2
             sourceImg2_dirPath = os.path.join(self.datasetPath, "source_2")
             sourceImg2_names = os.listdir(sourceImg2_dirPath)
             sourceImg2_names.sort()
             sourceImg2_path = os.path.join(sourceImg2_dirPath, sourceImg2_names[index])
-            sourceImg2 = cv2.imread(sourceImg2_path)
+            sourceImg2 = _read_rgb(sourceImg2_path)
 
             # full_clear image
             clearImg_dirPath = os.path.join(self.datasetPath, "full_clear")
             clearImg_names = os.listdir(clearImg_dirPath)
             clearImg_names.sort()
             clearImg_path = os.path.join(clearImg_dirPath, clearImg_names[index])
-            clearImg = cv2.imread(clearImg_path)
+            clearImg = _read_rgb(clearImg_path)
 
             if self.resize:
                 sourceImg1 = cv2.resize(sourceImg1, (self.imgSzie, self.imgSzie))
@@ -76,14 +81,14 @@ class MFI_Dataset(Dataset):
             sourceImg1_names = os.listdir(sourceImg1_dirPath)
             sourceImg1_names.sort()
             sourceImg1_path = os.path.join(sourceImg1_dirPath, sourceImg1_names[index])
-            sourceImg1 = cv2.imread(sourceImg1_path)
+            sourceImg1 = _read_rgb(sourceImg1_path)
 
             # source image2
             sourceImg2_dirPath = os.path.join(self.datasetPath, "source_2")
             sourceImg2_names = os.listdir(sourceImg2_dirPath)
             sourceImg2_names.sort()
             sourceImg2_path = os.path.join(sourceImg2_dirPath, sourceImg2_names[index])
-            sourceImg2 = cv2.imread(sourceImg2_path)
+            sourceImg2 = _read_rgb(sourceImg2_path)
 
             if self.resize:
                 sourceImg1 = cv2.resize(sourceImg1, (self.imgSzie, self.imgSzie))

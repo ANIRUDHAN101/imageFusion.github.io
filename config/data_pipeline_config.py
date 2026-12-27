@@ -1,3 +1,4 @@
+from config import paths
 from ml_collections import config_dict
 from .data_simulation_config import get_simulation_config
 
@@ -16,7 +17,7 @@ def get_train_val_pipeline_config():
     cfg = _commom_config()
     cfg.COMPRESSION = simulation_config.COMPRESSION
     cfg.CROP_PADDING = 32
-    cfg.YAML_FILE_PATH = '/home/anirudhan/project/image-fusion/config/dataset.yml'
+    cfg.YAML_FILE_PATH = str(paths.DATASET_YML)
     return cfg
 
 def get_test_pipeline_config():
@@ -24,5 +25,5 @@ def get_test_pipeline_config():
     # this is the mean and std of real Real Mff dataset
     cfg.MEAN = [81.594,  89.681, 78.611]
     cfg.STD = [71.661, 71.096, 86.162]
-    cfg.FOLDER = '/home/anirudhan/project/image-fusion/data/RealMFF'
+    cfg.FOLDER = str(paths.TEST_SETS['RealMFF'])
     return cfg

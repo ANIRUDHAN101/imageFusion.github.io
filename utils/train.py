@@ -1,5 +1,3 @@
-import sys
-sys.path.append('/home/anirudhan/project/fusion')
 
 
 from matplotlib import pyplot as plt
