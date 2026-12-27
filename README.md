@@ -55,8 +55,8 @@ This work was presented at the **5th International Conference on Data Science an
 ---
 
 ## **Try it**
-**[Open the in-browser demo](https://anirudhan101.github.io/imageFusion.github.io/demo/)**: upload two photos (or pick a sample) and get the fused result.
-Everything runs locally via ONNX Runtime Web; nothing is uploaded. *(The demo goes live once the retrained model is exported to `demo/model.onnx`, see "Publish the demo".)*
+**[Open the in-browser demo](https://anirudhan101.github.io/imageFusion.github.io/#demo)**: upload two photos (or pick a sample) and get the fused result.
+Everything runs locally via ONNX Runtime Web; nothing is uploaded.
 
 ## Code: how the implementation works (`src/fusionModel/nn/segment.py`, class `SegmentFocus`)
 1. Both inputs go to grayscale and through a shared encoder (`EncoderBLock`), with Haar-wavelet
@@ -91,7 +91,7 @@ pip install -r requirements.txt
 5. **Check the install**: `python -m pytest tests/`
 
 ## Publish the demo (GitHub Pages)
-The project page is served from the repo root (`index.html`) and the demo from `demo/`; the demo loads `demo/model.onnx` and runs it with ONNX Runtime Web.
+The project page is served from the repo root (`index.html`) and the demo is a section of that page; it loads `demo/model.onnx` and runs it with ONNX Runtime Web.
 1. Train (see Reproduce) and pick a checkpoint.
 2. Export it (needs `pip install onnx onnxruntime`; the export checks the ONNX output against PyTorch):
    `python -m scripts.export_onnx --model-name segment_focus_fixed_32_4_3 --epoch <best> --feature-dim 32 32 32 --depth 4 --out demo/model.onnx`
@@ -111,7 +111,7 @@ The page blends the full-resolution photos itself from the network's three weigh
 | `src/loss/` | MSE / FFT / edge losses |
 | `scripts/` | `train.py`, `train_step.py`, `val_step.py`, `test_step.py`, `export_onnx.py`, `metrics.py`, `defocus_correction*.py` |
 | `config/` | `paths.py` (all file locations) and pipeline settings |
-| `demo/` | GitHub Pages demo (`index.html`, sample photos, `model.onnx` after export) |
+| `demo/` | Demo assets used by the project page (`model.onnx`, sample photos); `demo/index.html` just redirects to `/#demo` |
 | `tests/` | CPU smoke tests |
 | `notebooks/` | exploration notebooks |
 | `legacy/` | older JAX-era / stale scripts that no longer import cleanly; kept for reference |
