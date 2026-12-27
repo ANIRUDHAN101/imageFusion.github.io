@@ -56,18 +56,6 @@
     </div>
   </section>
 
-  <section class="band features" id="why">
-    <div class="wrap">
-      <div class="sechead reveal"><p class="eyebrow">Why it works</p><h2>Three ideas in one network</h2></div>
-      <div class="cards">
-        <article class="fcard reveal"><div class="ico">&#9783;</div><h3>Wavelet-aware</h3><p>Wavelet coefficients are added to the CNN features. They highlight fine detail, which is what sharp regions are made of.</p></article>
-        <article class="fcard reveal"><div class="ico">&#9681;</div><h3>A soft decision mask</h3><p>Instead of a hard 0/1 choice per pixel, the network outputs probabilities. Less blocky, fewer visible seams.</p></article>
-        <article class="fcard reveal"><div class="ico">&#9881;</div><h3>Iterative thresholding</h3><p>A second stage tries thresholds and keeps the one that preserves the most edge information (Q<sup>AB/F</sup>).</p></article>
-        <article class="fcard reveal"><div class="ico">&#9889;</div><h3>Runs in your browser</h3><p>A compact ONNX model runs locally with WebAssembly. Nothing is uploaded, no server needed.</p></article>
-      </div>
-    </div>
-  </section>
-
   <section class="sec" id="how">
     <div class="wrap narrow">
       <div class="sechead reveal"><p class="eyebrow">Abstract</p><h2>Merging focus, pixel by pixel</h2></div>
@@ -76,7 +64,7 @@
     </div>
   </section>
 
-  <section class="sec" id="demo">
+  <section class="band" id="demo">
     <div class="wrap narrow">
       <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Upload two shots of the same scene focused at different depths, or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
       <div class="demo-card">
@@ -104,7 +92,7 @@
     </div>
   </section>
 
-  <section class="band" id="method">
+  <section class="sec" id="method">
     <div class="wrap narrow">
       <div class="sechead reveal"><p class="eyebrow">Method</p><h2>Two stages: predict, then refine</h2></div>
       <ul>
@@ -122,7 +110,7 @@
     </div>
   </section>
 
-  <section class="sec" id="results">
+  <section class="band" id="results">
     <div class="wrap narrow">
       <div class="sechead reveal"><p class="eyebrow">Results</p><h2>Compared with five published methods</h2></div>
       <h3>Real-MFF (710 pairs, with ground truth)</h3>
@@ -169,7 +157,7 @@
     </div>
   </section>
 
-  <section class="band" id="cite">
+  <section class="sec" id="cite">
     <div class="wrap narrow">
       <div class="sechead reveal"><p class="eyebrow">Cite</p><h2>Use PDMNet in your work</h2></div>
       <div class="bib">
