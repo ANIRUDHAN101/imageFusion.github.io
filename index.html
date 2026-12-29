@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="b8d89b01">
+<html lang="en" data-build="759bcfa7">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,7 +13,7 @@
       let busy = false;   // never reload once the visitor has started using the demo
       const inUse = () => { busy = true; };
       addEventListener('change', inUse, true); addEventListener('drop', inUse, true);
-      addEventListener('click', e => { if (e.target.closest && e.target.closest('.demo-results, .controls, .zoomable, #zoom, [data-sample]')) inUse(); }, true);
+      addEventListener('click', e => { if (e.target.closest && e.target.closest('.demo-results, .controls, .demotop, #cam, .zoomable, #zoom, [data-sample]')) inUse(); }, true);
       const check = async () => {
         if (busy || document.hidden) return;
         try {
@@ -27,7 +27,7 @@
       check(); document.addEventListener('visibilitychange', check);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=4c728969">
+  <link rel="stylesheet" href="style.css?v=86b7dc84">
 </head>
 <body>
   <nav class="topnav" id="top">
@@ -90,9 +90,9 @@
 
   <section class="sec" id="demo">
     <div class="wrap">
-      <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Upload two or more shots of the same scene focused at different depths (up to 8), or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
+      <div class="sechead reveal"><p class="eyebrow">Live demo</p><h2>Try it with your own photos</h2><p class="lead">Take or upload two or more shots of the same scene focused at different depths (up to 8), or pick a sample. It runs entirely in your browser; your photos are not uploaded.</p></div>
       <div class="demobox">
-      <div class="demotop"><label class="switch"><input type="checkbox" id="shade" checked><span class="track" aria-hidden="true"></span>Colour shading</label></div>
+      <div class="demotop"><button type="button" class="demo-primary" id="camBtn">Take photos</button><label class="switch" id="alignSwitch"><input type="checkbox" id="align" checked><span class="track" aria-hidden="true"></span>Align photos</label><label class="switch"><input type="checkbox" id="shade" checked><span class="track" aria-hidden="true"></span>Colour shading</label></div>
       <div class="demo-results" id="results">
         <div class="ins" id="ins"><button type="button" class="addtile" id="addTile" hidden>+ Add photo</button></div>
         <figure>
@@ -116,14 +116,14 @@
             <button type="button" class="sample s4" data-sample="eye"><img src="demo/samples/eye4_A.jpg" alt=""><img src="demo/samples/eye4_B.jpg" alt=""><img src="demo/samples/eye4_C.jpg" alt=""><img src="demo/samples/eye4_D.jpg" alt=""><span>Fly's eye, microscope (4 images)</span></button>
           </div>
           </details>
-          <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><label class="addbtn" id="addBtn">+ Add photos<input type="file" id="addFiles" accept="image/*" multiple></label><span id="status" role="status" aria-live="polite">Loading model…</span></div>
+          <div class="runbar"><button id="run" class="demo-primary" disabled>Fuse images</button><label class="addbtn" id="addBtn">+ Add photos<input type="file" id="addFiles" accept="image/*" multiple></label><button type="button" class="addbtn" id="save" hidden>Save result</button><span id="status" role="status" aria-live="polite">Loading model…</span></div>
       </div>
       </div>
       <div class="notes">
         <div><h3>For best results</h3>
-          <ul><li>Use photos of the same scene, taken from the same position.</li><li>Change only the focus between shots.</li></ul></div>
+          <ul><li>Hold the phone in the same place, and change only the focus. Resting it on something helps.</li><li>Go from near to far.</li><li>&ldquo;Take photos&rdquo; moves the focus by itself where the browser allows it, as in Chrome on some Android phones. Elsewhere it opens the camera app: tap a different object for each photo.</li></ul></div>
         <div><h3>How it works</h3>
-          <ul><li>The network compares two photos at 256&times;256 pixels.</li><li>With three or more, photos are fused one after another.</li><li>The result keeps the size of photo A, up to 1024 pixels.</li><li>The shading hides tiny specks. The weight map shows everything.</li></ul></div>
+          <ul><li>Your photos are aligned to each other first, and their brightness is evened out.</li><li>The network compares two photos at a time. Neighbours are fused first, then the results, like an upside-down tree.</li><li>You see a quick result first, then a finer one. Samples get only the quick one.</li><li>It uses the graphics chip of your device where the browser allows it, otherwise the processor, which is slower.</li><li>Results have up to 2048 pixels on the longer side.</li></ul></div>
         <div><h3>About this model</h3>
           <ul><li>The demo runs <a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>, a related code release, not the exact paper model.</li><li>It was trained on synthetic data made from COCO photos.</li><li>It has no iterative thresholding stage, so its results differ from the paper's tables below.</li></ul></div>
       </div>
@@ -291,26 +291,26 @@
     <p class="wrap legal">&copy; 2024&ndash;2026 Anirudhan K S. Published in <i>Data Science and Applications</i> (ICDSA 2024), Springer.</p>
   </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+<script src="demo/network.js?v=632cff31"></script>
+<script src="demo/camera.js?v=21008c84"></script>
 <script>
 (() => {
-  const NET = 256, N = NET * NET, MAXOUT = 1024, MAXN = 8;
+  const NET = 256, MAXOUT = 2048, SHADED = 1024, MAXN = 8;
   const $ = id => document.getElementById(id), name = k => String.fromCharCode(65 + k);
   const PAL = [[255, 45, 40], [30, 110, 255], [52, 199, 89], [255, 204, 0], [200, 70, 220], [30, 200, 215], [255, 140, 0], [150, 110, 255]];
   const SETS = { 3: ['pair3', 2], 7: ['pair7', 2], 11: ['pair11', 2], chip: ['chip3', 3], fly: ['fly2', 2], eye: ['eye4', 4] };
   const statusEl = $('status'), runBtn = $('run'), results = $('results'), ins = $('ins');
-  let session = null, imgs = [null, null], slots = [], fromSample = false;
+  let loaded = false, imgs = [null, null], slots = [], fromSample = false;
   let job = 0;                       // goes up whenever the photos change, so an outdated run stops
   let note = '';                     // extra message shown after the next run
   let views = null;                  // photos of the last run, plain and shaded, for the on/off switch
 
   const setStatus = (msg, err = false) => { statusEl.textContent = msg; statusEl.className = err ? 'err' : ''; };
-  const refresh = () => { runBtn.disabled = !(session && imgs.every(Boolean)); };
+  const refresh = () => { runBtn.disabled = !(loaded && imgs.every(Boolean)); };
 
   async function loadModel() {
     try {
-      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
-      session = await ort.InferenceSession.create('demo/model.onnx', { executionProviders: ['wasm'] });
+      await Network.load('demo/model.onnx?v=cc8a9774'); loaded = true;
       if (!imgs.some(Boolean)) setStatus('Model ready. Choose two or more photos, or a sample.');
     } catch (e) {
       console.error(e);
@@ -326,6 +326,11 @@
       im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image')); };
       im.src = url;
     });
+  }
+  const sizeOf = im => [im.naturalWidth || im.width, im.naturalHeight || im.height];
+  async function loadOwn(blob) {       // shrink large photos at once, a phone cannot keep many of them in memory
+    const im = await loadImageFromBlob(blob), [w, h] = sizeOf(im), s = Math.min(1, MAXOUT / Math.max(w, h)), c = document.createElement('canvas');
+    drawTo(c, im, Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); return c;
   }
   const loadImageFromUrl = async url => loadImageFromBlob(await (await fetch(url)).blob());
 
@@ -357,11 +362,12 @@
     $('addTile').hidden = !(n > 2 && n % 2); $('addBtn').classList.toggle('off', n >= MAXN); $('addFiles').disabled = n >= MAXN;
     imgs.forEach((im, k) => {
       const c = canvasOf(k);
-      if (im) { const s = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight)); drawTo(c, im, Math.max(1, Math.round(im.naturalWidth * s)), Math.max(1, Math.round(im.naturalHeight * s))); }
+      if (im) { const [w, h] = sizeOf(im), s = Math.min(1, 640 / Math.max(w, h)); drawTo(c, im, Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); }
       else { c.getContext('2d').clearRect(0, 0, c.width, c.height); c.parentElement.classList.remove('has'); }
     });
     ['cvOut', 'cvMap'].forEach(id => { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.parentElement.classList.remove('has'); });
-    $('mapkey').innerHTML = n === 2 ? '<span class="sw r"></span>A <span class="sw g"></span>A (boundary) <span class="sw b"></span>B'
+    $('save').hidden = true; $('alignSwitch').hidden = fromSample;     // the samples are aligned already
+    $('mapkey').innerHTML = n === 2 ? '<span class="sw r"></span>A <span class="sw b"></span>B'
       : imgs.map((_, k) => `<span class="sw" style="background:rgb(${PAL[k]})"></span>${name(k)}`).join(' ');
     refresh();
   }
@@ -370,7 +376,8 @@
   async function addFiles(files, at) {
     files = files.filter(f => f.type.startsWith('image/')); if (!files.length) return;
     pick++;                           // the visitor's own photos beat a sample that is still loading
-    const got = (await Promise.allSettled(files.map(loadImageFromBlob))).filter(r => r.status === 'fulfilled').map(r => r.value);
+    const got = [];
+    for (const f of files) { try { got.push(await loadOwn(f)); } catch (e) { console.warn(e); } }
     if (!got.length) { setStatus('Could not read that image.', true); return; }
     if (fromSample) { imgs = [null, null]; fromSample = false; if (at === undefined || at > 1) at = 0; }   // never mix own photos with a sample
     let left = 0;
@@ -384,7 +391,7 @@
     maybeRun();
   }
   function maybeRun() {
-    if (imgs.every(Boolean)) { if (session) run(); else if (!statusEl.className) setStatus('Photos loaded. Waiting for the model…'); }
+    if (imgs.every(Boolean)) { if (loaded) run(); else if (!statusEl.className) setStatus('Photos loaded. Waiting for the model…'); }
     else if (imgs.some(Boolean)) setStatus('Now add at least one more photo of the same scene.');
     else setStatus('Choose two or more photos, or a sample.');
   }
@@ -396,76 +403,130 @@
     ctx.drawImage(im, 0, 0, w, h);
     return ctx.getImageData(0, 0, w, h);
   }
-  function toTensor(im) {            // NCHW float32 in [0,1], NET x NET
-    const d = drawTo(document.createElement('canvas'), im, NET, NET).data, out = new Float32Array(3 * N);
-    for (let i = 0; i < N; i++) { out[i] = d[4*i] / 255; out[N + i] = d[4*i+1] / 255; out[2*N + i] = d[4*i+2] / 255; }
-    return new ort.Tensor('float32', out, [1, 3, NET, NET]);
+  function toTensor(d, w, h) {         // photo -> 3 x h x w numbers from 0 to 1
+    let c = document.createElement('canvas'); c.width = d.width; c.height = d.height; c.getContext('2d').putImageData(d, 0, 0);
+    while (c.width > 2 * w && c.height > 2 * h) { const half = document.createElement('canvas'); drawTo(half, c, c.width >> 1, c.height >> 1); c = half; }   // one big step would skip pixels
+    const p = drawTo(document.createElement('canvas'), c, w, h).data, n = w * h, out = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) { out[i] = p[4*i] / 255; out[n + i] = p[4*i+1] / 255; out[2*n + i] = p[4*i+2] / 255; }
+    return out;
   }
-  // bilinear sample of a NET x NET plane at output pixel (x, y) of a W x H image
-  function sample(plane, off, x, y, W, H) {
-    const u = Math.min(Math.max((x + 0.5) / W * NET - 0.5, 0), NET - 1);
-    const v = Math.min(Math.max((y + 0.5) / H * NET - 0.5, 0), NET - 1);
-    const x0 = Math.floor(u), y0 = Math.floor(v), x1 = Math.min(x0 + 1, NET - 1), y1 = Math.min(y0 + 1, NET - 1);
-    const fx = u - x0, fy = v - y0;
-    const a = plane[off + y0*NET + x0], b = plane[off + y0*NET + x1], c = plane[off + y1*NET + x0], d = plane[off + y1*NET + x1];
-    return (a*(1-fx) + b*fx) * (1-fy) + (c*(1-fx) + d*fx) * fy;
+  function enlarge(p, w, h, W, H) {    // bilinear, from w x h to W x H
+    const out = new Float32Array(W * H), x0 = new Int32Array(W), fx = new Float32Array(W);
+    for (let x = 0; x < W; x++) { const u = Math.min(Math.max((x + 0.5) / W * w - 0.5, 0), w - 1); x0[x] = Math.min(Math.floor(u), w - 2); fx[x] = u - x0[x]; }
+    for (let y = 0; y < H; y++) {
+      const v = Math.min(Math.max((y + 0.5) / H * h - 0.5, 0), h - 1), y0 = Math.min(Math.floor(v), h - 2), fy = v - y0, a = y0 * w, b = a + w;
+      for (let x = 0; x < W; x++) { const i = x0[x], f = fx[x]; out[y*W + x] = (p[a+i] * (1-f) + p[a+i+1] * f) * (1-fy) + (p[b+i] * (1-f) + p[b+i+1] * f) * fy; }
+    }
+    return out;
+  }
+
+  /* ---------- alignment, in a web worker (demo/align.js) ---------- */
+  let worker = null, waiting = null;
+  function align(pix, W, H, onPart) {
+    if (!worker) {
+      worker = new Worker('demo/align.js?v=22f3e3f0');
+      worker.onmessage = ({ data }) => {
+        if (!waiting || data.id !== waiting.id) return;
+        if (data.part) return waiting.onPart(data.part);
+        const w = waiting; waiting = null;
+        if (!data.error) return w.resolve(data);
+        const k = data.photo, who = k ? `Photo ${name(k)} could not be aligned with photo ${name(k - 1)}` : 'The photos could not be aligned';
+        w.reject(Object.assign(new Error(`${who}: ${data.error}.${k ? ' Remove it, or switch off “Align photos”.' : ''}`), { plain: true }));
+      };
+      worker.onerror = e => { const w = waiting; waiting = null; worker = null; if (w) w.reject(new Error('the alignment stopped' + (e.message ? ': ' + e.message : ''))); };
+    }
+    return new Promise((resolve, reject) => {
+      waiting = { id: job, onPart, resolve, reject }; const photos = pix.map(p => p.data.buffer);
+      worker.postMessage({ id: job, photos, width: W, height: H }, photos);
+    });
   }
 
   let queue = Promise.resolve();      // one run at a time
-  function run() { const me = ++job; runBtn.disabled = true; setStatus('Running the network…'); queue = queue.then(() => fuse(me)); }
+  function run() { const me = ++job; runBtn.disabled = true; setStatus('Starting…'); queue = queue.then(() => fuse(me)); }
 
-  // The network compares two images. More photos are fused one after another: (A + B) + C + ...
+  // The network compares two photos. More photos are merged like an upside-down tree, neighbours first: ((A + B) + (C + D))
+  async function mergeTree(pix, w, h, step) {      // the network sees w x h pixels -> null if the photos have changed
+    const W = pix[0].width, H = pix[0].height; let done = 0, ms = Infinity;
+    const branch = async (from, to) => {           // -> image, and share[k] = how much photo k contributes
+      if (to - from === 1) return { image: pix[from], share: new Map([[from, new Float32Array(w * h).fill(1)]]) };
+      const mid = (from + to + 1) >> 1, a = await branch(from, mid), b = a && await branch(mid, to);
+      if (!b || (w === NET && h === NET && !await step(++done))) return null;
+      const ta = toTensor(a.image, w, h), tb = toTensor(b.image, w, h), t = performance.now(), add = await Network.run(ta, tb, w, h, step);
+      if (!add) return null;
+      ms = Math.min(ms, performance.now() - t);
+      for (const s of a.share.values()) for (let i = 0; i < s.length; i++) s[i] *= 1 - add[i];
+      for (const s of b.share.values()) for (let i = 0; i < s.length; i++) s[i] *= add[i];
+      const big = enlarge(add, w, h, W, H), image = new ImageData(W, H), A = a.image.data, B = b.image.data, O = image.data;
+      for (let i = 0, k = 0; k < big.length; i += 4, k++) { const f = big[k], g = 1 - f; O[i] = g * A[i] + f * B[i]; O[i+1] = g * A[i+1] + f * B[i+1]; O[i+2] = g * A[i+2] + f * B[i+2]; O[i+3] = 255; }
+      return { image, share: new Map([...a.share, ...b.share]) };
+    };
+    const r = await branch(0, pix.length);
+    return r && { image: r.image, share: pix.map((_, k) => r.share.get(k)), w, h, ms };
+  }
+  function showResult({ image, share, w, h }, pix) {
+    const W = image.width, H = image.height, n = pix.length, s = Math.min(1, SHADED / Math.max(W, H)), sw = Math.max(1, Math.round(W * s)), sh = Math.max(1, Math.round(H * s));
+    const put = (c, d) => { c.width = d.width; c.height = d.height; c.getContext('2d').putImageData(d, 0, 0); c.parentElement.classList.add('has'); };
+    put($('cvOut'), image);
+    const map = new ImageData(sw, sh), colours = n === 2 ? [[255, 0, 0], [0, 0, 255]] : PAL;
+    share.forEach((p, k) => { const big = enlarge(p, w, h, sw, sh); for (let i = 0; i < big.length; i++) for (let c = 0; c < 3; c++) map.data[4*i + c] += big[i] * colours[k][c]; });
+    for (let i = 3; i < map.data.length; i += 4) map.data[i] = 255;
+    put($('cvMap'), map);
+    const small = pix.map(p => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(p, 0, 0); return s === 1 ? new ImageData(new Uint8ClampedArray(p.data), W, H) : drawTo(document.createElement('canvas'), c, sw, sh); });
+    small.forEach((_, k) => { canvasOf(k).width = sw; canvasOf(k).height = sh; });
+    shade(share, small, sw, sh, w, h);
+    $('save').hidden = false;
+  }
+  function finerSize(W, H, merges, ms) {           // the largest size of the mask this device can make in reasonable time
+    const long = Math.max(W, H), fit = (v, side) => Math.max(NET, Math.round(v / long * side / 32) * 32);
+    for (const [side, limit] of [[1024, 15000], [768, 15000], [512, 90000]]) {
+      const w = fit(W, side), h = fit(H, side);
+      if ((side <= long || side === 512) && merges * ms * Network.tiles(w, h) < limit) return [w, h];
+    }
+    return null;
+  }
   async function fuse(me) {
     const stale = () => me !== job, paint = () => new Promise(r => setTimeout(r, 30));
     await paint(); if (stale()) return;
     try {
-      const t0 = performance.now(), list = imgs.slice(), n = list.length, first = list[0];
-      const scale = Math.min(1, MAXOUT / Math.max(first.naturalWidth, first.naturalHeight));
-      const W = Math.max(1, Math.round(first.naturalWidth * scale)), H = Math.max(1, Math.round(first.naturalHeight * scale));
-      const pix = list.map((im, k) => drawTo(canvasOf(k), im, W, H));
-      const out = $('cvOut'), map = $('cvMap'); out.width = map.width = W; out.height = map.height = H;
-      const oc = out.getContext('2d', { willReadFrequently: true }), mc = map.getContext('2d'), od = oc.createImageData(W, H), md = mc.createImageData(W, H);
-      const acc = Float32Array.from(pix[0].data), share = [new Float32Array(N).fill(1)];   // share[k] = how much photo k contributes
-      let wts;
-      for (let k = 1; k < n; k++) {
-        if (n > 2) { setStatus(`Fusing photo ${name(k)} (step ${k} of ${n - 1})…`); await paint(); if (stale()) return; }
-        const res = await session.run({ image_a: toTensor(k === 1 ? first : out), image_b: toTensor(list[k]) });
+      const t0 = performance.now(), list = imgs.slice(), n = list.length, own = !fromSample, [fw, fh] = sizeOf(list[0]), scale = Math.min(1, MAXOUT / Math.max(fw, fh));
+      let W = Math.max(1, Math.round(fw * scale)), H = Math.max(1, Math.round(fh * scale)), said = '';
+      let pix = list.map(im => drawTo(document.createElement('canvas'), im, W, H));
+      if (own && $('align').checked) {
+        const other = list.findIndex(im => { const [w, h] = sizeOf(im); return Math.abs(w / h / (fw / fh) - 1) > 0.02; });
+        if (other > 0) throw Object.assign(new Error(`Photo ${name(other)} has another shape than photo A. Use photos from the same camera, all upright or all sideways.`), { plain: true });
+        setStatus('Aligning the photos…');
+        const r = await align(pix, W, H, part => { if (!stale()) setStatus(`Aligning the photos… ${Math.round(part * 100)}%`); });
         if (stale()) return;
-        wts = res.weights.data;                   // [1,3,NET,NET] softmax weights; channels 0 and 1 belong to the first image (see README)
-        const add = new Float32Array(N), B = pix[k].data;
-        for (let i = 0; i < N; i++) add[i] = wts[2*N + i];
-        for (const s of share) for (let i = 0; i < N; i++) s[i] *= 1 - add[i];
-        share.push(add);
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-          const b = sample(add, 0, x, y, W, H), i = 4 * (y * W + x);
-          for (let c = 0; c < 3; c++) od.data[i+c] = acc[i+c] = (1 - b) * acc[i+c] + b * B[i+c];
-          od.data[i+3] = 255;
-        }
-        oc.putImageData(od, 0, 0); out.parentElement.classList.add('has');
+        W = r.width; H = r.height; pix = r.photos.map(b => new ImageData(new Uint8ClampedArray(b), W, H));
+        const far = Math.max(...r.shifts); said = far < 0.5 ? ' The photos were already aligned.' : ` Photos moved by up to ${Math.round(far)} pixels to align them.`;
       }
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const i = 4 * (y * W + x); md.data[i+3] = 255;
-        if (n === 2) for (let c = 0; c < 3; c++) md.data[i+c] = 255 * sample(wts, c * N, x, y, W, H);
-        else { let r = 0, g = 0, b = 0; for (let k = 0; k < n; k++) { const s = sample(share[k], 0, x, y, W, H); r += s * PAL[k][0]; g += s * PAL[k][1]; b += s * PAL[k][2]; } md.data[i] = r; md.data[i+1] = g; md.data[i+2] = b; }
+      const quick = await mergeTree(pix, NET, NET, async k => { setStatus(n > 2 ? `Fusing (step ${k} of ${n - 1})…` : 'Fusing…'); await paint(); return !stale(); });
+      if (!quick || stale()) return;
+      showResult(quick, pix); await paint();
+      const size = own && finerSize(W, H, n - 1, quick.ms);
+      if (size) {
+        const all = (n - 1) * Network.tiles(...size); let k = 0;
+        setStatus('This is the quick result. Making it finer…');
+        const fine = await mergeTree(pix, ...size, async () => { setStatus(`This is the quick result. Making it finer… ${Math.round(++k / all * 100)}%`); await new Promise(r => setTimeout(r, 0)); return !stale(); });
+        if (!fine || stale()) return;
+        showResult(fine, pix);
       }
-      mc.putImageData(md, 0, 0); map.parentElement.classList.add('has');
-      shade(share, pix, W, H);
-      setStatus(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.${note}`); note = '';
+      setStatus(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s on the ${Network.device}.${said}${note}`); note = '';
     } catch (e) {
       if (stale()) return;
-      console.error(e); setStatus('Something went wrong: ' + e.message, true);
+      console.error(e); setStatus(e.plain ? e.message : 'Something went wrong: ' + e.message, true);
     }
     refresh();
   }
 
   /* ---------- colour shading: which part of each photo was used ---------- */
-  function cleanShares(share) {       // light blur, then hand specks under 0.15% of the image to the area around them
-    const n = share.length, P = share.map(s => {
+  function cleanShares(share, w, h) {       // light blur, then hand specks under 0.15% of the image to the area around them
+    const N = w * h, n = share.length, P = share.map(s => {
       const o = new Float32Array(N);
-      for (let y = 0; y < NET; y++) for (let x = 0; x < NET; x++) {
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         let t = 0, c = 0;
-        for (let v = Math.max(0, y-1); v <= Math.min(NET-1, y+1); v++) for (let u = Math.max(0, x-1); u <= Math.min(NET-1, x+1); u++) { t += s[v*NET+u]; c++; }
-        o[y*NET+x] = t / c;
+        for (let v = Math.max(0, y-1); v <= Math.min(h-1, y+1); v++) for (let u = Math.max(0, x-1); u <= Math.min(w-1, x+1); u++) { t += s[v*w+u]; c++; }
+        o[y*w+x] = t / c;
       }
       return o;
     });
@@ -474,8 +535,8 @@
     for (let i = 0; i < N; i++) if (!seen[i]) {
       const me = lab[i], part = [i], round = new Array(n).fill(0); seen[i] = 1;
       for (let q = 0; q < part.length; q++) {
-        const j = part[q], x = j % NET;
-        for (const t of [x > 0 ? j-1 : -1, x < NET-1 ? j+1 : -1, j-NET, j+NET]) if (t >= 0 && t < N) {
+        const j = part[q], x = j % w;
+        for (const t of [x > 0 ? j-1 : -1, x < w-1 ? j+1 : -1, j-w, j+w]) if (t >= 0 && t < N) {
           if (lab[t] !== me) round[lab[t]]++; else if (!seen[t]) { seen[t] = 1; part.push(t); }
         }
       }
@@ -483,9 +544,9 @@
     }
     return P;
   }
-  function shade(share, pix, W, H) {
-    const P = cleanShares(share), n = P.length, lab = new Uint8Array(W * H), t = Math.max(2, Math.round(Math.max(W, H) / 170)), ring = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let b = -1; for (let k = 0; k < n; k++) { const s = sample(P[k], 0, x, y, W, H); if (s > b) { b = s; lab[y*W+x] = k; } } }
+  function shade(share, pix, W, H, w, h) {
+    const P = cleanShares(share, w, h).map(p => enlarge(p, w, h, W, H)), n = P.length, lab = new Uint8Array(W * H), t = Math.max(2, Math.round(Math.max(W, H) / 170)), ring = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let b = -1; for (let k = 0; k < n; k++) { const s = P[k][y*W+x]; if (s > b) { b = s; lab[y*W+x] = k; } } }
     for (let a = 0; a < 16; a++) ring.push([Math.round(t * Math.cos(a * Math.PI / 8)), Math.round(t * Math.sin(a * Math.PI / 8))]);
     const plain = pix.map(p => new ImageData(new Uint8ClampedArray(p.data), W, H));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -502,6 +563,14 @@
 
   /* ---------- controls ---------- */
   $('shade').addEventListener('change', showShade);
+  $('align').addEventListener('change', () => { if (imgs.every(Boolean) && loaded) run(); });
+  $('camBtn').addEventListener('click', () => openCamera({ max: MAXN, load: loadOwn, done: photos => {
+    pick++; imgs = photos; fromSample = false; document.querySelectorAll('.sample').forEach(b => b.classList.remove('on')); changed(); maybeRun();
+    $('cvOut').closest('figure').scrollIntoView({ block: 'center' });      // on a phone it is far below the button
+  } }));
+  $('save').addEventListener('click', () => $('cvOut').toBlob(blob => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'fused.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }, 'image/jpeg', 0.95));
   $('addFiles').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
   $('addTile').addEventListener('click', () => $('addFiles').click());
   dropZone($('addTile'), files => addFiles(files));
@@ -518,11 +587,11 @@
   }));
   runBtn.addEventListener('click', run);
   changed();
-  const ready = loadModel().then(() => { if (session && !fromSample && imgs.every(Boolean)) run(); });
+  const ready = loadModel().then(() => { if (loaded && !fromSample && imgs.every(Boolean)) run(); });
   const intro = new IntersectionObserver(async es => {   // show a worked example the first time the demo is visible
     if (!es.some(e => e.isIntersecting)) return;
     intro.disconnect(); await ready;
-    if (session && !pick && !imgs.some(Boolean)) document.querySelector('.sample[data-sample="7"]').click();
+    if (loaded && !pick && !imgs.some(Boolean)) document.querySelector('.sample[data-sample="7"]').click();
   }, { threshold: .2 });
   intro.observe(results);
 })();

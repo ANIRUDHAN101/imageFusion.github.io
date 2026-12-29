@@ -127,6 +127,20 @@ The paper describes PDMNet. The network here, `SegmentFocus`, is a later variant
 | `tests/` | quick checks, run `python -m pytest` |
 | `index.html`, `style.css`, `demo/`, `assets/` | the project page |
 
+### The demo on the project page
+
+Everything runs in the visitor's browser, photos are not uploaded:
+
+| File | |
+|---|---|
+| `demo/camera.js` | takes the photos. Where the browser can move the focus it takes a focus stack by itself, elsewhere it opens the camera app |
+| `demo/align.js` | aligns the photos to each other, in a web worker |
+| `demo/network.js` | runs `demo/model.onnx` on the graphics chip (WebGPU) or, if there is none or it gives wrong answers, on the processor |
+
+`demo/model.onnx` is newer than `checkpoints/segment_focus.pth`: same task, retrained after fixes to the network. The
+camera needs `https` or `localhost`. After changing one of these files, change its `?v=` in `index.html`, and
+`data-build` too.
+
 GitHub Pages serves the project page from the root of `main`. To put new weights in the demo, run
 `python -m scripts.export_onnx --checkpoint <file>` and commit `demo/model.onnx`.
 
