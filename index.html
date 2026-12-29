@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="8475f57b">
+<html lang="en" data-build="4816e550">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -291,7 +291,8 @@
     <p class="wrap legal">&copy; 2024&ndash;2026 Anirudhan K S. Published in <i>Data Science and Applications</i> (ICDSA 2024), Springer.</p>
   </footer>
 
-<script src="demo/network.js?v=632cff31"></script>
+<script src="demo/network.js?v=81e1cb51"></script>
+<script src="demo/aligner.js?v=e5615192"></script>
 <script src="demo/camera.js?v=21008c84"></script>
 <script>
 (() => {
@@ -420,27 +421,6 @@
     return out;
   }
 
-  /* ---------- alignment, in a web worker (demo/align.js) ---------- */
-  let worker = null, waiting = null;
-  function align(pix, W, H, onPart) {
-    if (!worker) {
-      worker = new Worker('demo/align.js?v=392c3a57');
-      worker.onmessage = ({ data }) => {
-        if (!waiting || data.id !== waiting.id) return;
-        if (data.part) return waiting.onPart(data.part);
-        const w = waiting; waiting = null;
-        if (!data.error) return w.resolve(data);
-        const k = data.photo, who = k ? `Photo ${name(k)} could not be aligned with photo ${name(k - 1)}` : 'The photos could not be aligned';
-        w.reject(Object.assign(new Error(`${who}: ${data.error}.${k ? ' Remove it, or switch off “Align photos”.' : ''}`), { plain: true }));
-      };
-      worker.onerror = e => { const w = waiting; waiting = null; worker = null; if (w) w.reject(new Error('the alignment stopped' + (e.message ? ': ' + e.message : ''))); };
-    }
-    return new Promise((resolve, reject) => {
-      waiting = { id: job, onPart, resolve, reject }; const photos = pix.map(p => p.data.buffer);
-      worker.postMessage({ id: job, photos, width: W, height: H }, photos);
-    });
-  }
-
   let queue = Promise.resolve();      // one run at a time
   function run() { const me = ++job; runBtn.disabled = true; setStatus('Starting…'); queue = queue.then(() => fuse(me)); }
 
@@ -449,8 +429,8 @@
     const W = pix[0].width, H = pix[0].height; let done = 0, ms = Infinity;
     const branch = async (from, to) => {           // -> image, and share[k] = how much photo k contributes
       if (to - from === 1) return { image: pix[from], share: new Map([[from, new Float32Array(w * h).fill(1)]]) };
-      const mid = (from + to + 1) >> 1, a = await branch(from, mid), b = a && await branch(mid, to);
-      if (!b || (w === NET && h === NET && !await step(++done))) return null;
+      const mid = (from + to + 1) >> 1, both = Network.parallel > 1 ? await Promise.all([branch(from, mid), branch(mid, to)]) : [await branch(from, mid)], a = both[0], b = both[1] || (a && await branch(mid, to));
+      if (!a || !b || (w === NET && h === NET && !await step(++done))) return null;
       const ta = toTensor(a.image, w, h), tb = toTensor(b.image, w, h), t = performance.now(), add = await Network.run(ta, tb, w, h, step);
       if (!add) return null;
       ms = Math.min(ms, performance.now() - t);
@@ -480,7 +460,7 @@
     const long = Math.max(W, H), fit = (v, side) => Math.max(NET, Math.round(v / long * side / 32) * 32);
     for (const [side, limit] of [[1024, 15000], [768, 15000], [512, 90000]]) {
       const w = fit(W, side), h = fit(H, side);
-      if ((side <= long || side === 512) && merges * ms * Network.tiles(w, h) < limit) return [w, h];
+      if ((side <= long || side === 512) && merges * ms * Math.ceil(Network.tiles(w, h) / Network.parallel) < limit) return [w, h];
     }
     return null;
   }
@@ -495,9 +475,15 @@
         const other = list.findIndex(im => { const [w, h] = sizeOf(im); return Math.abs(w / h / (fw / fh) - 1) > 0.02; });
         if (other > 0) throw Object.assign(new Error(`Photo ${name(other)} has another shape than photo A. Use photos from the same camera, all upright or all sideways.`), { plain: true });
         setStatus('Aligning the photos…');
-        const r = await align(pix, W, H, part => { if (!stale()) setStatus(`Aligning the photos… ${Math.round(part * 100)}%`); });
-        if (stale()) return;
-        W = r.width; H = r.height; pix = r.photos.map(b => new ImageData(new Uint8ClampedArray(b), W, H));
+        let r;
+        try { r = await Aligner.run(pix.map(p => p.data.buffer), W, H, { stale, onPart: part => setStatus(`Aligning the photos… ${Math.round(part * 100)}%`) }); }
+        catch (e) {
+          if (!e.photo && !e.scene) throw e;
+          const k = e.photo, who = k ? `Photo ${name(k)} could not be aligned with photo ${name(k - 1)}` : 'The photos could not be aligned';
+          throw Object.assign(new Error(`${who}: ${e.message}.${k ? ' Remove it, or switch off “Align photos”.' : ''}`), { plain: true });
+        }
+        if (!r || stale()) return;
+        W = r.width; H = r.height; pix = r.photos.map(d => new ImageData(d, W, H));
         const far = Math.max(...r.shifts); said = far < 0.5 ? ' The photos were already aligned.' : ` Photos moved by up to ${Math.round(far)} pixels to align them.`;
         const [learned, classic] = r.used; if (learned + classic) said += ` Matched by RaCo and LightGlue: ${learned} of ${learned + classic} pairs, by AKAZE: ${classic}.`;
       }

@@ -134,9 +134,9 @@ Everything runs in the visitor's browser, photos are not uploaded:
 | File | |
 |---|---|
 | `demo/camera.js` | takes the photos. Where the browser can move the focus it takes a focus stack by itself, elsewhere it opens the camera app |
-| `demo/align.js` | aligns the photos to each other, in a web worker |
+| `demo/aligner.js`, `demo/align.js` | align the photos to each other, on several processor cores at once |
 | `demo/matcher.js`, `demo/matcher/` | RaCo keypoints, ALIKED descriptors and LightGlue, made by `scripts/export_matcher.py`. Used beside AKAZE when there is a graphics chip, the better start wins |
-| `demo/network.js` | runs `demo/model.onnx` on the graphics chip (WebGPU) or, if there is none or it gives wrong answers, on the processor |
+| `demo/network.js`, `demo/network-worker.js` | runs `demo/model.onnx` on the graphics chip (WebGPU) or, if there is none or it gives wrong answers, on several processor cores |
 
 `demo/model.onnx` is newer than `checkpoints/segment_focus.pth`: same task, retrained after fixes to the network. The
 camera needs `https` or `localhost`. After changing one of these files, change its `?v=` in `index.html`, and

@@ -1,9 +1,8 @@
-/* Registration of a focus stack in the browser (web worker). Neighbours are matched in two ways, with RaCo keypoints and
-   LightGlue (demo/matcher.js) and with AKAZE. RANSAC turns the matches into a movement, the better one is adjusted on
-   blurred photos.
+/* Steps of the registration of a focus stack, for one web worker. demo/aligner.js starts several of them and shares out
+   the work. Neighbours are matched in two ways, with RaCo keypoints and LightGlue (demo/matcher.js) and with AKAZE.
+   RANSAC turns the matches into a movement, the better one is adjusted on blurred photos.
 
-   in:  { id, photos: [ArrayBuffer of RGBA pixels, ...], width, height }     photos in the order of their focus distance
-   out: { id, part } while working, then { id, photos, width, height, shifts, used } or { id, error, photo } */
+   in: { id, step, ... }, out: { id, ...result } or { id, error, scene }. `scene` is true if the photos do not fit together. */
 'use strict';
 const OPENCV = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.1/dist/opencv.js';
 const SIDE = 1024;                     // keypoints and movements are found at this size
@@ -59,11 +58,6 @@ function smallPhoto(rgba) {            // -> { rgb, w, h } for RaCo, sides are m
     return { rgb, w, h };
   });
 }
-async function learnedPairs(a, b) {    // matches of RaCo and LightGlue, in the pixels of the gray photos
-  if (!a.learned || !b.learned) return [];
-  const sx = a.gray.cols / a.small.w, sy = a.gray.rows / a.small.h;
-  return (await Matcher.match(a.learned, b.learned)).map(p => p.map((v, i) => (v + 0.5) * (i % 2 ? sy : sx) - 0.5));
-}
 function match(a, b) {                 // pairs of keypoints that are each other's clearly best match
   if (a.points.length < 2 || b.points.length < 2) return [];
   return scoped(() => {
@@ -116,15 +110,16 @@ function fit(pairs, kind, limit = 2) { // RANSAC -> [matrix or null, number of p
 }
 function likeness(a, b, m) {           // correlation of two blurred photos after the movement, in the area they share
   return scoped(() => {
-    const moved = keep(new cv.Mat()), size = new cv.Size(b.cols, b.rows), back = inv(m), w = a.cols - 1, h = a.rows - 1;
+    const moved = keep(new cv.Mat()), size = new cv.Size(b.cols, b.rows), q = inv(m), w = a.cols - 1, h = a.rows - 1;
     cv.warpPerspective(a, moved, toMat(m), size, cv.INTER_LINEAR);
-    const A = moved.data, B = b.data; let n = 0, sa = 0, sb = 0, aa = 0, bb = 0, ab = 0;
-    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) {
-      const [u, v] = at(back, x, y); if (u < 0 || v < 0 || u > w || v > h) continue;
-      const i = y * b.cols + x, p = A[i], q = B[i];
-      n++; sa += p; sb += q; aa += p*p; bb += q*q; ab += p*q;
+    const A = moved.data, B = b.data, W = b.cols, H = b.rows; let n = 0, sa = 0, sb = 0, aa = 0, bb = 0, ab = 0;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {      // they are blurred: every 2nd pixel is enough
+      const z = q[6]*x + q[7]*y + q[8], u = (q[0]*x + q[1]*y + q[2]) / z, v = (q[3]*x + q[4]*y + q[5]) / z;
+      if (u < 0 || v < 0 || u > w || v > h) continue;
+      const i = y * W + x, p = A[i], r = B[i];
+      n++; sa += p; sb += r; aa += p*p; bb += r*r; ab += p*r;
     }
-    if (n < 0.2 * b.cols * b.rows) return -1;
+    if (4 * n < 0.2 * W * H) return -1;
     return (ab/n - sa*sb/n/n) / (Math.sqrt((aa/n - (sa/n)**2) * (bb/n - (sb/n)**2)) + 1e-6);
   });
 }
@@ -165,12 +160,11 @@ function register(a, b, learned) {     // movement from photo a to its neighbour
     const left = 1 - likeness(a.blurred, b.blurred, m);
     if (left < 0.97 * misfit) { chosen = m; misfit = left; by = way; }
   }
-  if (chosen) used[by]++;
+  const found = !!chosen;
   if (!chosen) { chosen = direct(a, b); misfit = 1 - likeness(a.blurred, b.blurred, chosen); }   // too few keypoints
-  return cornerShift(chosen, w, h) < 0.35 || 1 - misfit < likeness(a.blurred, b.blurred, ONE) ? ONE : chosen;
+  const still = cornerShift(chosen, w, h) < 0.35 || 1 - misfit < likeness(a.blurred, b.blurred, ONE);
+  return { move: still ? ONE : chosen, by: misfit < Infinity && found ? by : -1 };
 }
-
-let used = [0, 0];                     // how often RaCo with LightGlue, and AKAZE, gave the better start
 
 /* ---------- the whole stack ---------- */
 function commonArea(moves, W, H) {     // largest simple crop that every moved photo covers
@@ -209,50 +203,38 @@ function gains(levels) {               // factor per photo and colour that gives
     return Math.abs(g - 1) < 0.01 ? 1 : g;
   }));
 }
-async function alignStack(photos, W, H, progress) {
-  used = [0, 0]; const learned = await Matcher.load();
-  const n = photos.length, steps = [];
-  let before = null;
-  const drop = d => d && [d.gray, d.blurred, d.features].forEach(x => x.delete());
-  const load = i => { const m = keep(new cv.Mat(H, W, cv.CV_8UC4)); m.data.set(new Uint8Array(photos[i])); return m; };
-  try {
-    for (let i = 0; i < n; i++) {
-      const now = scoped(() => { const src = load(i); return { ...describe(src), small: learned && smallPhoto(src) }; });
-      if (learned) {
-        try { now.learned = await Matcher.describe(now.small.rgb, now.small.w, now.small.h); }
-        catch (e) { console.warn('RaCo failed on photo', i + 1, e); }
-        now.small.rgb = null;
-      }
-      let pairs = [];
-      try { if (before) pairs = await learnedPairs(now, before); } catch (e) { console.warn('LightGlue failed', e); }
-      try { if (before) steps.push(register(now, before, pairs)); }        // photo i -> photo i - 1
-      catch (e) { drop(now); if (e instanceof AlignmentError) e.photo = i; throw e; }
-      const s = now.gray.cols / W, zoom = [s, 0, 0, 0, s, 0, 0, 0, 1];
-      if (before) steps.push(mul(inv(zoom), mul(steps.pop(), zoom)));
-      drop(before); before = now; progress((i + 1) / (n + 1));
-    }
-  } finally { drop(before); }
-  const mid = n >> 1, moves = Array(n).fill(ONE);
+function plan(steps, W, H) {           // movements between neighbours -> movements to the middle photo, and the crop
+  const n = steps.length + 1, mid = n >> 1, moves = Array(n).fill(ONE);
   for (let i = mid + 1; i < n; i++) moves[i] = unit(mul(moves[i-1], steps[i-1]));
   for (let i = mid - 1; i >= 0; i--) moves[i] = unit(mul(moves[i+1], inv(steps[i])));
-  const [top, bottom, left, right] = commonArea(moves, W, H), w = right - left, h = bottom - top, levels = [];
-  const out = moves.map((m, i) => scoped(() => {
-    const src = load(i), dst = keep(new cv.Mat()), small = keep(new cv.Mat());
-    if (same(m)) src.roi(new cv.Rect(left, top, w, h)).copyTo(dst);
-    else cv.warpPerspective(src, dst, toMat(mul([1, 0, -left, 0, 1, -top, 0, 0, 1], m)), new cv.Size(w, h), cv.INTER_LANCZOS4, cv.BORDER_REPLICATE);
-    cv.resize(dst, small, new cv.Size(64, 64), 0, 0, cv.INTER_AREA);
-    levels.push(new Uint8Array(small.data));
-    return new Uint8ClampedArray(dst.data);
-  }));
-  gains(levels).forEach((g, i) => {
-    if (g.every(v => v === 1)) return;
-    const d = out[i];
-    for (let k = 0; k < d.length; k += 4) { d[k] *= g[0]; d[k+1] *= g[1]; d[k+2] *= g[2]; }
-  });
-  return { photos: out.map(d => d.buffer), width: w, height: h, moves, shifts: moves.map(m => cornerShift(m, W, H)), used };
+  return { moves, area: commonArea(moves, W, H), shifts: moves.map(m => cornerShift(m, W, H)) };
 }
+const photo = (buffer, W, H) => { const m = keep(new cv.Mat(H, W, cv.CV_8UC4)); m.data.set(new Uint8Array(buffer)); return m; };
+const seen = new Map();                // described photos, by number
+const forget = i => { const d = seen.get(i); if (d) [d.gray, d.blurred, d.features].forEach(x => x.delete()); seen.delete(i); };
+const STEPS = {
+  describe({ photos: [buffer], W, H, i, small }) {
+    return scoped(() => { const src = photo(buffer, W, H); forget(i); seen.set(i, describe(src)); return small ? { small: smallPhoto(src) } : {}; });
+  },
+  register({ i, W, H, pairs, from }) { // photo i -> photo i - 1, in full-size pixels; pairs: matches in photos of the size `from`
+    const a = seen.get(i), b = seen.get(i - 1), sx = a.gray.cols / from.w, sy = a.gray.rows / from.h, s = a.gray.cols / W, t = a.gray.rows / H;
+    const { move, by } = register(a, b, pairs.map(p => p.map((v, k) => (v + 0.5) * (k % 2 ? sy : sx) - 0.5)));
+    return { move: mul([1/s, 0, 0, 0, 1/t, 0, 0, 0, 1], mul(move, [s, 0, 0, 0, t, 0, 0, 0, 1])), by };
+  },
+  plan: ({ steps, W, H }) => plan(steps, W, H),
+  warp({ photos: [buffer], W, H, move, area: [top, bottom, left, right] }) {
+    return scoped(() => {
+      const src = photo(buffer, W, H), dst = keep(new cv.Mat()), small = keep(new cv.Mat()), w = right - left, h = bottom - top;
+      if (same(move)) keep(src.roi(new cv.Rect(left, top, w, h))).copyTo(dst);
+      else cv.warpPerspective(src, dst, toMat(mul([1, 0, -left, 0, 1, -top, 0, 0, 1], move)), new cv.Size(w, h), cv.INTER_LANCZOS4, cv.BORDER_REPLICATE);
+      cv.resize(dst, small, new cv.Size(64, 64), 0, 0, cv.INTER_AREA);
+      return { photo: new Uint8ClampedArray(dst.data).buffer, level: new Uint8Array(small.data) };
+    });
+  },
+  gains: ({ levels }) => ({ gains: gains(levels) }),
+  forget() { [...seen.keys()].forEach(forget); return {}; },
+};
 
-importScripts('matcher.js?v=25eb5f24');
 let ready = null;
 function start() {                     // about 2.5 MB, loaded only when someone aligns photos
   return ready || (ready = new Promise((resolve, reject) => {
@@ -260,14 +242,13 @@ function start() {                     // about 2.5 MB, loaded only when someone
     if (cv.Mat) resolve(); else cv.onRuntimeInitialized = resolve;
   }));
 }
-onmessage = async ({ data: { id, photos, width, height } }) => {
+onmessage = async ({ data }) => {
   try {
     await start();
-    const r = await alignStack(photos, width, height, part => postMessage({ id, part }));
-    postMessage({ id, ...r }, r.photos);
+    const r = STEPS[data.step](data);
+    postMessage({ id: data.id, ...r }, r.photo ? [r.photo] : r.small ? [r.small.rgb.buffer] : []);
   } catch (e) {
-    console.error(e);
     const text = typeof e === 'number' ? cv.exceptionFromPtr(e).msg : e.message;
-    postMessage({ id, error: text, photo: e.photo });
+    postMessage({ id: data.id, error: text, scene: e instanceof AlignmentError });
   }
 };
