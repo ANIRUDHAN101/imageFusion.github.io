@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="759bcfa7">
+<html lang="en" data-build="8475f57b">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -123,7 +123,7 @@
         <div><h3>For best results</h3>
           <ul><li>Hold the phone in the same place, and change only the focus. Resting it on something helps.</li><li>Go from near to far.</li><li>&ldquo;Take photos&rdquo; moves the focus by itself where the browser allows it, as in Chrome on some Android phones. Elsewhere it opens the camera app: tap a different object for each photo.</li></ul></div>
         <div><h3>How it works</h3>
-          <ul><li>Your photos are aligned to each other first, and their brightness is evened out.</li><li>The network compares two photos at a time. Neighbours are fused first, then the results, like an upside-down tree.</li><li>You see a quick result first, then a finer one. Samples get only the quick one.</li><li>It uses the graphics chip of your device where the browser allows it, otherwise the processor, which is slower.</li><li>Results have up to 2048 pixels on the longer side.</li></ul></div>
+          <ul><li>Your photos are aligned to each other first, and their brightness is evened out. The keypoints come from <a href="https://github.com/cvg/RaCo" target="_blank" rel="noopener">RaCo</a> with <a href="https://github.com/cvg/LightGlue" target="_blank" rel="noopener">LightGlue</a> and from AKAZE; whichever fits better is used. Without a usable graphics chip it is AKAZE only.</li><li>The network compares two photos at a time. Neighbours are fused first, then the results, like an upside-down tree.</li><li>You see a quick result first, then a finer one. Samples get only the quick one.</li><li>It uses the graphics chip of your device where the browser allows it, otherwise the processor, which is slower.</li><li>Results have up to 2048 pixels on the longer side.</li></ul></div>
         <div><h3>About this model</h3>
           <ul><li>The demo runs <a href="https://github.com/ANIRUDHAN101/imageFusion.github.io" target="_blank" rel="noopener">SegmentFocus</a>, a related code release, not the exact paper model.</li><li>It was trained on synthetic data made from COCO photos.</li><li>It has no iterative thresholding stage, so its results differ from the paper's tables below.</li></ul></div>
       </div>
@@ -424,7 +424,7 @@
   let worker = null, waiting = null;
   function align(pix, W, H, onPart) {
     if (!worker) {
-      worker = new Worker('demo/align.js?v=22f3e3f0');
+      worker = new Worker('demo/align.js?v=392c3a57');
       worker.onmessage = ({ data }) => {
         if (!waiting || data.id !== waiting.id) return;
         if (data.part) return waiting.onPart(data.part);
@@ -499,6 +499,7 @@
         if (stale()) return;
         W = r.width; H = r.height; pix = r.photos.map(b => new ImageData(new Uint8ClampedArray(b), W, H));
         const far = Math.max(...r.shifts); said = far < 0.5 ? ' The photos were already aligned.' : ` Photos moved by up to ${Math.round(far)} pixels to align them.`;
+        const [learned, classic] = r.used; if (learned + classic) said += ` Matched by RaCo and LightGlue: ${learned} of ${learned + classic} pairs, by AKAZE: ${classic}.`;
       }
       const quick = await mergeTree(pix, NET, NET, async k => { setStatus(n > 2 ? `Fusing (step ${k} of ${n - 1})…` : 'Fusing…'); await paint(); return !stale(); });
       if (!quick || stale()) return;

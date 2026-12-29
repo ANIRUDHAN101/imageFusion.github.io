@@ -1,11 +1,13 @@
-/* Registration of a focus stack in the browser (web worker). Keypoints, RANSAC, then a fine adjustment
-   on blurred photos. AKAZE keypoints, because OpenCV.js has no SIFT.
+/* Registration of a focus stack in the browser (web worker). Neighbours are matched in two ways, with RaCo keypoints and
+   LightGlue (demo/matcher.js) and with AKAZE. RANSAC turns the matches into a movement, the better one is adjusted on
+   blurred photos.
 
    in:  { id, photos: [ArrayBuffer of RGBA pixels, ...], width, height }     photos in the order of their focus distance
-   out: { id, part } while working, then { id, photos, width, height, shifts } or { id, error, photo } */
+   out: { id, part } while working, then { id, photos, width, height, shifts, used } or { id, error, photo } */
 'use strict';
 const OPENCV = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.1/dist/opencv.js';
 const SIDE = 1024;                     // keypoints and movements are found at this size
+const SMALL = 640;                     // size for RaCo and LightGlue
 const KINDS = ['similarity', 'perspective'];
 const ONE = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
@@ -47,6 +49,20 @@ function describe(rgba) {              // -> { gray, blurred, points, features }
     for (let i = 0; i < found.size(); i++) { const p = found.get(i).pt; points.push([p.x, p.y]); }
     return { gray, blurred, points, features };
   });
+}
+function smallPhoto(rgba) {            // -> { rgb, w, h } for RaCo, sides are multiples of 32
+  return scoped(() => {
+    const s = SMALL / Math.max(rgba.cols, rgba.rows), [w, h] = [rgba.cols, rgba.rows].map(v => Math.max(32, Math.round(v * s / 32) * 32));
+    const small = keep(new cv.Mat()), n = w * h, rgb = new Float32Array(3 * n);
+    cv.resize(rgba, small, new cv.Size(w, h), 0, 0, cv.INTER_AREA);
+    for (let i = 0, d = small.data; i < n; i++) { rgb[i] = d[4*i] / 255; rgb[n + i] = d[4*i+1] / 255; rgb[2*n + i] = d[4*i+2] / 255; }
+    return { rgb, w, h };
+  });
+}
+async function learnedPairs(a, b) {    // matches of RaCo and LightGlue, in the pixels of the gray photos
+  if (!a.learned || !b.learned) return [];
+  const sx = a.gray.cols / a.small.w, sy = a.gray.rows / a.small.h;
+  return (await Matcher.match(a.learned, b.learned)).map(p => p.map((v, i) => (v + 0.5) * (i % 2 ? sy : sx) - 0.5));
 }
 function match(a, b) {                 // pairs of keypoints that are each other's clearly best match
   if (a.points.length < 2 || b.points.length < 2) return [];
@@ -133,19 +149,28 @@ function direct(a, b) {                // without keypoints: strongly blurred, p
     return m;
   });
 }
-function register(a, b) {              // movement from photo a to its neighbour b
-  const pairs = match(a, b), w = a.gray.cols, h = a.gray.rows;
-  let chosen = null, misfit = Infinity;
+function register(a, b, learned) {     // movement from photo a to its neighbour b
+  const ways = [learned, match(a, b)], w = a.gray.cols, h = a.gray.rows;
+  let chosen = null, misfit = Infinity, by = 0;
   for (const kind of KINDS) {          // the tilt is used only if the photos then fit clearly better
-    let [m, count] = fit(pairs, kind);
-    if (!m || count < 12 || !plausible(m, w, h)) continue;
+    let m = null, best = -1, way = 0;
+    ways.forEach((pairs, i) => {       // start from the matches that bring the photos closer together
+      const [found, count] = fit(pairs, kind);
+      if (!found || count < 12 || !plausible(found, w, h)) return;
+      const like = likeness(a.blurred, b.blurred, found);
+      if (like > best) { m = found; best = like; way = i; }
+    });
+    if (!m) continue;
     m = refine(a.blurred, b.blurred, m, kind);
     const left = 1 - likeness(a.blurred, b.blurred, m);
-    if (left < 0.97 * misfit) { chosen = m; misfit = left; }
+    if (left < 0.97 * misfit) { chosen = m; misfit = left; by = way; }
   }
+  if (chosen) used[by]++;
   if (!chosen) { chosen = direct(a, b); misfit = 1 - likeness(a.blurred, b.blurred, chosen); }   // too few keypoints
   return cornerShift(chosen, w, h) < 0.35 || 1 - misfit < likeness(a.blurred, b.blurred, ONE) ? ONE : chosen;
 }
+
+let used = [0, 0];                     // how often RaCo with LightGlue, and AKAZE, gave the better start
 
 /* ---------- the whole stack ---------- */
 function commonArea(moves, W, H) {     // largest simple crop that every moved photo covers
@@ -184,15 +209,23 @@ function gains(levels) {               // factor per photo and colour that gives
     return Math.abs(g - 1) < 0.01 ? 1 : g;
   }));
 }
-function alignStack(photos, W, H, progress) {
+async function alignStack(photos, W, H, progress) {
+  used = [0, 0]; const learned = await Matcher.load();
   const n = photos.length, steps = [];
   let before = null;
   const drop = d => d && [d.gray, d.blurred, d.features].forEach(x => x.delete());
   const load = i => { const m = keep(new cv.Mat(H, W, cv.CV_8UC4)); m.data.set(new Uint8Array(photos[i])); return m; };
   try {
     for (let i = 0; i < n; i++) {
-      const now = scoped(() => describe(load(i)));
-      try { if (before) steps.push(register(now, before)); }        // photo i -> photo i - 1
+      const now = scoped(() => { const src = load(i); return { ...describe(src), small: learned && smallPhoto(src) }; });
+      if (learned) {
+        try { now.learned = await Matcher.describe(now.small.rgb, now.small.w, now.small.h); }
+        catch (e) { console.warn('RaCo failed on photo', i + 1, e); }
+        now.small.rgb = null;
+      }
+      let pairs = [];
+      try { if (before) pairs = await learnedPairs(now, before); } catch (e) { console.warn('LightGlue failed', e); }
+      try { if (before) steps.push(register(now, before, pairs)); }        // photo i -> photo i - 1
       catch (e) { drop(now); if (e instanceof AlignmentError) e.photo = i; throw e; }
       const s = now.gray.cols / W, zoom = [s, 0, 0, 0, s, 0, 0, 0, 1];
       if (before) steps.push(mul(inv(zoom), mul(steps.pop(), zoom)));
@@ -216,9 +249,10 @@ function alignStack(photos, W, H, progress) {
     const d = out[i];
     for (let k = 0; k < d.length; k += 4) { d[k] *= g[0]; d[k+1] *= g[1]; d[k+2] *= g[2]; }
   });
-  return { photos: out.map(d => d.buffer), width: w, height: h, moves, shifts: moves.map(m => cornerShift(m, W, H)) };
+  return { photos: out.map(d => d.buffer), width: w, height: h, moves, shifts: moves.map(m => cornerShift(m, W, H)), used };
 }
 
+importScripts('matcher.js?v=25eb5f24');
 let ready = null;
 function start() {                     // about 2.5 MB, loaded only when someone aligns photos
   return ready || (ready = new Promise((resolve, reject) => {
@@ -229,7 +263,7 @@ function start() {                     // about 2.5 MB, loaded only when someone
 onmessage = async ({ data: { id, photos, width, height } }) => {
   try {
     await start();
-    const r = alignStack(photos, width, height, part => postMessage({ id, part }));
+    const r = await alignStack(photos, width, height, part => postMessage({ id, part }));
     postMessage({ id, ...r }, r.photos);
   } catch (e) {
     console.error(e);
